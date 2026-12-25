@@ -108,24 +108,6 @@
       gap: 7px;
       margin-bottom: 14px;
     }
-    .card-picker {
-      width: 100%;
-      max-width: 380px;
-      margin: 0 0 10px;
-      color: var(--hint);
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .card-picker select {
-      width: 100%;
-      margin-top: 6px;
-      padding: 10px 12px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 10px;
-      background: #1e1b3e;
-      color: var(--text);
-      font-size: 16px;
-    }
     .header-cell {
       text-align: center;
       font-weight: 800;
@@ -231,10 +213,17 @@
         <div class="called-num" id="currentNum">--</div>
         <div style="font-size: 13px; color: var(--hint);" id="history">Tap "Call Next" to start</div>
       </div>
-      <label class="card-picker" for="card-select">
-        Choose your card
-        <select id="card-select" onchange="selectRoomCard(activeRoom, Number(this.value))"></select>
-      </label>
+      <div style="display:flex;gap:8px;width:100%;max-width:380px;margin:10px 0;">
+        <select id="card-select" aria-label="Select Bingo card"
+          onchange="selectRoomCard(activeRoom, Number(this.value))"
+          style="flex:1;padding:10px;border-radius:10px;background:#1e1b3e;color:#fff;border:1px solid rgba(251,191,36,0.5);">
+        </select>
+        <button type="button" class="stake-btn btn-blue"
+          style="width:auto;margin:0;padding:10px 14px;font-size:14px;"
+          onclick="selectRoomCard(activeRoom, Math.floor(Math.random() * CARDS_PER_ROOM))">
+          Random
+        </button>
+      </div>
       <div class="board" id="board"></div>
       <div class="controls">
         <button onclick="callNumber()">Call Next</button>
