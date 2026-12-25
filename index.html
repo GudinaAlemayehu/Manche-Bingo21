@@ -3,153 +3,209 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Telegram Bingo</title>
+  <title>Manche Bingo</title>
   <!-- Telegram Mini App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #1a1a2e);
-      --text: var(--tg-theme-text-color, #ffffff);
-      --hint: var(--tg-theme-hint-color, #a0a0b0);
-      --btn: var(--tg-theme-button-color, #2481cc);
-      --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --card: var(--tg-theme-secondary-bg-color, #252542);
-      --marked: #2ecc71;
+      --text: #f8fafc;
+      --hint: #b7bdd0;
+      --card: rgba(30, 27, 62, 0.88);
+      --marked: #10b981;
+      --gold: #fbbf24;
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
 
     body {
       margin: 0;
-      padding: 16px;
-      background-color: var(--bg);
+      min-height: 100vh;
+      padding: 24px 16px;
       color: var(--text);
+      background: linear-gradient(180deg, #2b1055 0%, #171936 42%, #111827 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
     }
 
-    h1 { margin: 4px 0 8px; font-size: 24px; letter-spacing: 2px; }
-
-    .caller-box {
-      background: var(--card);
-      padding: 10px 20px;
-      border-radius: 12px;
-      text-align: center;
-      margin-bottom: 14px;
+    .view {
       width: 100%;
-      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
+    .hidden { display: none !important; }
 
-    .called-num {
-      font-size: 32px;
-      font-weight: bold;
-      color: var(--btn);
-      margin: 4px 0;
-    }
-
-    .board {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      width: 100%;
-      max-width: 340px;
-      margin-bottom: 16px;
-    }
-
-    .header-cell {
+    .title {
+      font-size: 30px;
+      font-weight: 800;
       text-align: center;
-      font-weight: bold;
+      line-height: 1.2;
+      margin: 12px 0 24px;
+    }
+    .title span { color: var(--gold); }
+
+    .stake-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 22px 18px;
+      border-radius: 20px;
+      background: rgba(30, 27, 62, 0.85);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .stake-heading {
+      text-align: center;
       font-size: 18px;
-      color: var(--btn);
-      padding-bottom: 4px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      color: #f1f5f9;
     }
+    .stake-heading .play-mark { color: var(--gold); margin-right: 12px; }
 
-    .cell {
-      aspect-ratio: 1;
-      background: var(--card);
-      border: 2px solid transparent;
-      border-radius: 10px;
+    .stake-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
-      font-weight: 600;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .stake-btn:last-child { margin-bottom: 0; }
+    .stake-btn:active { transform: scale(0.98); }
+    .btn-green { background: linear-gradient(90deg, #10b981, #0d9488); }
+    .btn-blue { background: linear-gradient(90deg, #06b6d4, #4f46e5); }
+
+    .room-label {
+      margin: 2px 0 12px;
+      font-size: 25px;
+      font-weight: 800;
+    }
+    .caller-box {
+      width: 100%;
+      max-width: 380px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: var(--card);
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .called-num { font-size: 34px; font-weight: 800; color: #38bdf8; margin: 4px 0; }
+    .board {
+      width: 100%;
+      max-width: 380px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .header-cell {
+      text-align: center;
+      font-weight: 800;
+      font-size: 20px;
+      color: #38bdf8;
+      padding-bottom: 2px;
+    }
+    .cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: clamp(17px, 5vw, 24px);
+      font-weight: 700;
       cursor: pointer;
       user-select: none;
-      transition: transform 0.1s, background 0.2s;
     }
-
-    .cell:active { transform: scale(0.93); }
-
-    .cell.marked {
-      background: var(--marked);
-      color: #fff;
-      border-color: #27ae60;
-    }
+    .cell.marked { background: var(--marked); color: #fff; border-color: #059669; }
 
     .controls {
       display: flex;
       gap: 10px;
       width: 100%;
-      max-width: 340px;
+      max-width: 380px;
     }
-
-    button {
+    .controls button {
       flex: 1;
+      min-height: 54px;
       padding: 12px;
-      border: none;
-      border-radius: 10px;
-      background: var(--btn);
-      color: var(--btn-text);
-      font-size: 15px;
-      font-weight: bold;
+      border: 0;
+      border-radius: 14px;
+      background: #2481cc;
+      color: white;
+      font-size: 17px;
+      font-weight: 800;
       cursor: pointer;
     }
+    .controls button.secondary { background: var(--card); }
+    #status { margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--marked); min-height: 22px; }
 
-    button.secondary {
-      background: var(--card);
-      color: var(--text);
-    }
-
-    #status {
-      margin-top: 12px;
-      font-size: 16px;
-      font-weight: bold;
-      color: var(--marked);
-      min-height: 22px;
-    }
   </style>
 </head>
 <body>
+  <section id="lobby" class="view">
+    <h1 class="title">Welcome to <span>Manche</span><br />Bingo</h1>
+    <div class="stake-card">
+      <div class="stake-heading"><span class="play-mark">▷</span>Choose Your Room</div>
+      <button class="stake-btn btn-green" onclick="enterRoom(10)"><span>▷</span>Room 10</button>
+      <button class="stake-btn btn-blue" onclick="enterRoom(20)"><span>▷</span>Room 20</button>
+    </div>
+  </section>
 
-  <h1>BINGO</h1>
-
-  <div class="caller-box">
-    <div style="font-size: 12px; color: var(--hint);">CURRENT NUMBER</div>
-    <div class="called-num" id="currentNum">--</div>
-    <div style="font-size: 12px; color: var(--hint);" id="history">Tap "Call Next" to start</div>
-  </div>
-
-  <div class="board" id="board"></div>
-
-  <div class="controls">
-    <button onclick="callNumber()">Call Next</button>
-    <button class="secondary" onclick="initGame()">New Card</button>
-  </div>
-
-  <div id="status"></div>
+  <section id="game" class="view hidden">
+    <h2 id="roomLabel" class="room-label"></h2>
+    <div class="caller-box">
+      <div style="font-size: 13px; color: var(--hint);">CURRENT NUMBER</div>
+      <div class="called-num" id="currentNum">--</div>
+      <div style="font-size: 13px; color: var(--hint);" id="history">Tap "Call Next" to start</div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="controls">
+      <button onclick="callNumber()">Call Next</button>
+      <button class="secondary" onclick="initGame()">New Card</button>
+    </div>
+    <button class="stake-btn btn-blue" style="max-width: 380px; min-height: 54px; margin-top: 12px; font-size: 18px;" onclick="backToLobby()">← Back to rooms</button>
+    <div id="status"></div>
+  </section>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand(); // Opens Mini App at full height
+    const tg = window.Telegram?.WebApp;
+    tg?.ready();
+    tg?.expand();
+    tg?.setHeaderColor?.('#2b1055');
+    tg?.setBackgroundColor?.('#171936');
 
     const LETTERS = ['B', 'I', 'N', 'G', 'O'];
     let boardState = [];
     let markedState = [];
     let pool = [];
     let called = [];
+    let stake = 10;
+
+    function enterRoom(tier) {
+      stake = tier;
+      document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('game').classList.remove('hidden');
+      document.getElementById('roomLabel').textContent = `Room ${tier}`;
+      initGame();
+      tg?.HapticFeedback?.impactOccurred('medium');
+    }
+
+    function backToLobby() {
+      document.getElementById('game').classList.add('hidden');
+      document.getElementById('lobby').classList.remove('hidden');
+    }
 
     function shuffle(arr) {
       for (let i = arr.length - 1; i > 0; i--) {
@@ -209,8 +265,8 @@
       markedState[r][c] = !markedState[r][c];
       el.classList.toggle('marked', markedState[r][c]);
       if (checkWin()) {
-        document.getElementById('status').textContent = 'BINGO! You win!';
-        tg.HapticFeedback?.notificationOccurred('success');
+        document.getElementById('status').textContent = `BINGO! You win in Room ${stake}!`;
+        tg?.HapticFeedback?.notificationOccurred('success');
       } else {
         document.getElementById('status').textContent = '';
       }
@@ -223,7 +279,7 @@
       const letter = LETTERS[Math.floor((num - 1) / 15)];
       document.getElementById('currentNum').textContent = `${letter}-${num}`;
       document.getElementById('history').textContent = `Recent: ${called.slice(0, 5).join(', ')}`;
-      tg.HapticFeedback?.impactOccurred('light');
+      tg?.HapticFeedback?.impactOccurred('light');
     }
 
     function checkWin() {
