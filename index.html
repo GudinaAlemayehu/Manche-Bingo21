@@ -151,6 +151,97 @@
     .controls button.secondary { background: var(--card); }
     #status { margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--marked); min-height: 22px; }
 
+    .selector-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 10px;
+    }
+    .top-pill-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 27, 62, 0.9);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hud-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.85fr 0.95fr;
+      gap: 6px;
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 10px;
+    }
+    .hud-box {
+      background: rgba(45, 38, 92, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: left;
+      min-width: 0;
+    }
+    .hud-label { font-size: 11px; color: #cbd5e1; line-height: 1.2; }
+    .hud-value { font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .hud-timer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(45, 38, 92, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 8px;
+      color: #fbbf24;
+      font-size: 18px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .card-picker-wrap {
+      width: 100%;
+      max-width: 420px;
+      max-height: min(420px, 52vh);
+      overflow-y: auto;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(55, 46, 112, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .card-grid-400 {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+    .card-tile {
+      aspect-ratio: 1;
+      min-width: 0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      background: rgba(30, 27, 62, 0.88);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .card-tile.selected {
+      background: #ea580c;
+      border-color: #fdba74;
+      color: #fff;
+    }
+    .selector-hint {
+      width: 100%;
+      max-width: 420px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+      text-align: center;
+    }
+
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -213,17 +304,6 @@
         <div class="called-num" id="currentNum">--</div>
         <div style="font-size: 13px; color: var(--hint);" id="history">Tap "Call Next" to start</div>
       </div>
-      <div style="display:flex;gap:8px;width:100%;max-width:380px;margin:10px 0;">
-        <select id="card-select" aria-label="Select Bingo card"
-          onchange="selectRoomCard(activeRoom, Number(this.value))"
-          style="flex:1;padding:10px;border-radius:10px;background:#1e1b3e;color:#fff;border:1px solid rgba(251,191,36,0.5);">
-        </select>
-        <button type="button" class="stake-btn btn-blue"
-          style="width:auto;margin:0;padding:10px 14px;font-size:14px;"
-          onclick="selectRoomCard(activeRoom, Math.floor(Math.random() * CARDS_PER_ROOM))">
-          Random
-        </button>
-      </div>
       <div class="board" id="board"></div>
       <div class="controls">
         <button onclick="callNumber()">Call Next</button>
@@ -231,6 +311,34 @@
       </div>
       <button class="stake-btn btn-blue" style="max-width: 380px; min-height: 54px; margin-top: 12px; font-size: 18px;" onclick="backToLobby()">← Back to rooms</button>
       <div id="status"></div>
+    </section>
+
+    <section id="card-selector" class="view hidden">
+      <div class="selector-topbar">
+        <button type="button" class="top-pill-btn" onclick="backToLobbyFromSelector()">← Back</button>
+        <button type="button" class="top-pill-btn" onclick="refreshSelection()">↻ Refresh</button>
+      </div>
+      <div class="hud-strip">
+        <div class="hud-box">
+          <div class="hud-label">Main Wallet</div>
+          <div class="hud-value" id="hud-main-wallet">0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Play Wallet</div>
+          <div class="hud-value" id="hud-play-wallet">0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Stake</div>
+          <div class="hud-value" id="hud-stake">10</div>
+        </div>
+        <div class="hud-timer" id="hud-timer">40 s</div>
+      </div>
+      <div class="card-picker-wrap">
+        <div id="card-grid-400" class="card-grid-400"></div>
+      </div>
+      <div class="selector-hint" id="selector-hint">
+        Select at least 2 cards to start the 40s countdown (0/400 selected).
+      </div>
     </section>
   </div>
 
@@ -388,6 +496,7 @@
 
     const LETTERS = ['B', 'I', 'N', 'G', 'O'];
     const CARDS_PER_ROOM = 400;
+    const COUNTDOWN_SECONDS = 40;
     const roomCardDecks = {};
     let boardState = [];
     let markedState = [];
@@ -396,17 +505,150 @@
     let stake = 10;
     let activeRoom = 10;
     let activeCardIndex = 0;
+    let currentStake = 10;
+    let selectedCards = new Set();
+    let countdownRemaining = COUNTDOWN_SECONDS;
+    let countdownInterval = null;
 
     function enterRoom(tier) {
-      stake = tier;
-      document.getElementById('lobby').classList.add('hidden');
-      document.getElementById('game').classList.remove('hidden');
-      document.getElementById('roomLabel').textContent = `Room ${tier}`;
+      openCardSelector(tier);
       refreshTelegramProfile();
       renderWallet();
       renderHistory();
-      initRoomDeck(tier);
       tg?.HapticFeedback?.impactOccurred('medium');
+    }
+
+    function getMainWallet() {
+      return Number(localStorage.getItem('manche_demo_balance') || '0');
+    }
+
+    function getPlayWallet() {
+      return Number(localStorage.getItem('manche_play_wallet') || '0');
+    }
+
+    function syncHud() {
+      const mainEl = document.getElementById('hud-main-wallet');
+      const playEl = document.getElementById('hud-play-wallet');
+      const stakeEl = document.getElementById('hud-stake');
+      const timerEl = document.getElementById('hud-timer');
+      const hintEl = document.getElementById('selector-hint');
+
+      if (mainEl) mainEl.textContent = String(getMainWallet());
+      if (playEl) playEl.textContent = String(getPlayWallet());
+      if (stakeEl) stakeEl.textContent = String(currentStake);
+      if (timerEl) timerEl.textContent = `${countdownRemaining} s`;
+
+      if (hintEl) {
+        const count = selectedCards.size;
+        hintEl.textContent = count < 2
+          ? `Select at least 2 cards to start the 40s countdown (${count}/400 selected).`
+          : `Countdown running (${count} cards selected: ${[...selectedCards].slice(0, 6).join(', ')}${count > 6 ? '...' : ''}).`;
+      }
+    }
+
+    function openCardSelector(stakeAmount) {
+      currentStake = stakeAmount;
+      activeRoom = stakeAmount;
+      selectedCards.clear();
+      stopCountdown(true);
+      buildRoomDeck(activeRoom);
+
+      document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('game').classList.add('hidden');
+      document.getElementById('card-selector').classList.remove('hidden');
+
+      render400CardGrid();
+      syncHud();
+    }
+
+    function backToLobbyFromSelector() {
+      stopCountdown(true);
+      selectedCards.clear();
+      document.getElementById('card-selector').classList.add('hidden');
+      document.getElementById('game').classList.add('hidden');
+      document.getElementById('lobby').classList.remove('hidden');
+    }
+
+    function refreshSelection() {
+      stopCountdown(true);
+      selectedCards.clear();
+      render400CardGrid();
+      syncHud();
+    }
+
+    function render400CardGrid() {
+      const grid = document.getElementById('card-grid-400');
+      if (!grid) return;
+
+      const frag = document.createDocumentFragment();
+      for (let cardNum = 1; cardNum <= CARDS_PER_ROOM; cardNum++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `card-tile${selectedCards.has(cardNum) ? ' selected' : ''}`;
+        button.textContent = String(cardNum);
+        button.setAttribute('aria-pressed', String(selectedCards.has(cardNum)));
+        button.onclick = () => toggleCardSelection(cardNum, button);
+        frag.appendChild(button);
+      }
+      grid.replaceChildren(frag);
+    }
+
+    function toggleCardSelection(cardNum, button) {
+      if (selectedCards.has(cardNum)) {
+        selectedCards.delete(cardNum);
+        button.classList.remove('selected');
+      } else {
+        selectedCards.add(cardNum);
+        button.classList.add('selected');
+      }
+      button.setAttribute('aria-pressed', String(selectedCards.has(cardNum)));
+      evaluateCountdownState();
+      syncHud();
+    }
+
+    function evaluateCountdownState() {
+      if (selectedCards.size >= 2) {
+        if (!countdownInterval) {
+          countdownInterval = setInterval(() => {
+            countdownRemaining -= 1;
+            syncHud();
+            if (countdownRemaining <= 0) {
+              stopCountdown(false);
+              launchGameWithSelectedCards();
+            }
+          }, 1000);
+        }
+      } else {
+        stopCountdown(true);
+        syncHud();
+      }
+    }
+
+    function stopCountdown(resetTo40) {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      if (resetTo40) countdownRemaining = COUNTDOWN_SECONDS;
+    }
+
+    function launchGameWithSelectedCards() {
+      const chosen = [...selectedCards].sort((a, b) => a - b);
+      if (chosen.length < 2) return;
+
+      const firstCardIndex = chosen[0] - 1;
+      stopCountdown(false);
+      stake = currentStake;
+      document.getElementById('card-selector').classList.add('hidden');
+      document.getElementById('game').classList.remove('hidden');
+
+      const roomLabel = document.getElementById('roomLabel');
+      if (roomLabel) {
+        roomLabel.textContent = `Stake ${currentStake} — Cards ${chosen.join(', ')}`;
+      }
+
+      selectRoomCard(currentStake, firstCardIndex);
+      recordDemoGame(`Stake ${currentStake}`, `Started (${chosen.length} cards)`);
     }
 
     function backToLobby() {
@@ -474,30 +716,12 @@
       return deck;
     }
 
-    function populateCardSelector() {
-      const selectEl = document.getElementById('card-select');
-      if (!selectEl || selectEl.options.length === CARDS_PER_ROOM) return;
-
-      const frag = document.createDocumentFragment();
-      for (let i = 0; i < CARDS_PER_ROOM; i++) {
-        const option = document.createElement('option');
-        option.value = String(i);
-        option.textContent = `Card #${String(i + 1).padStart(3, '0')}`;
-        frag.appendChild(option);
-      }
-      selectEl.replaceChildren(frag);
-    }
-
-    function initRoomDeck(roomId) {
-      populateCardSelector();
-      selectRoomCard(roomId, Math.floor(Math.random() * CARDS_PER_ROOM));
-    }
-
     function selectRoomCard(roomId, indexZeroBased) {
       activeRoom = roomId;
       const deck = buildRoomDeck(roomId);
       activeCardIndex = ((indexZeroBased % deck.length) + deck.length) % deck.length;
-      document.getElementById('card-select').value = String(activeCardIndex);
+      const selectEl = document.getElementById('card-select');
+      if (selectEl) selectEl.value = String(activeCardIndex);
       initGame(deck[activeCardIndex]);
     }
 
