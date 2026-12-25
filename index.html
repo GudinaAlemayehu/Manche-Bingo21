@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Telegram Bingo</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #1a1a2e);
+      --text: var(--tg-theme-text-color, #ffffff);
+      --hint: var(--tg-theme-hint-color, #a0a0b0);
+      --btn: var(--tg-theme-button-color, #2481cc);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --card: var(--tg-theme-secondary-bg-color, #252542);
+      --marked: #2ecc71;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 { margin: 4px 0 8px; font-size: 24px; letter-spacing: 2px; }
+
+    .caller-box {
+      background: var(--card);
+      padding: 10px 20px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .called-num {
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--btn);
+      margin: 4px 0;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 340px;
+      margin-bottom: 16px;
+    }
+
+    .header-cell {
+      text-align: center;
+      font-weight: bold;
+      font-size: 18px;
+      color: var(--btn);
+      padding-bottom: 4px;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      background: var(--card);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s, background 0.2s;
+    }
+
+    .cell:active { transform: scale(0.93); }
+
+    .cell.marked {
+      background: var(--marked);
+      color: #fff;
+      border-color: #27ae60;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--btn);
+      color: var(--btn-text);
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    #status {
+      margin-top: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--marked);
+      min-height: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>BINGO</h1>
+
+  <div class="caller-box">
+    <div style="font-size: 12px; color: var(--hint);">CURRENT NUMBER</div>
+    <div class="called-num" id="currentNum">--</div>
+    <div style="font-size: 12px; color: var(--hint);" id="history">Tap "Call Next" to start</div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="controls">
+    <button onclick="callNumber()">Call Next</button>
+    <button class="secondary" onclick="initGame()">New Card</button>
+  </div>
+
+  <div id="status"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Opens Mini App at full height
+
+    const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+    let boardState = [];
+    let markedState = [];
+    let pool = [];
+    let called = [];
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function initGame() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+      document.getElementById('status').textContent = '';
+      document.getElementById('currentNum').textContent = '--';
+      document.getElementById('history').textContent = 'Tap "Call Next" to start';
+
+      pool = shuffle(Array.from({ length: 75 }, (_, i) => i + 1));
+      called = [];
+      boardState = Array.from({ length: 5 }, () => Array(5).fill(0));
+      markedState = Array.from({ length: 5 }, () => Array(5).fill(false));
+
+      // Generate B-I-N-G-O columns (1-15, 16-30, 31-45, 46-60, 61-75)
+      for (let col = 0; col < 5; col++) {
+        const nums = shuffle(Array.from({ length: 15 }, (_, i) => col * 15 + i + 1)).slice(0, 5);
+        for (let row = 0; row < 5; row++) {
+          boardState[row][col] = nums[row];
+        }
+      }
+
+      // Header row
+      LETTERS.forEach(letter => {
+        const h = document.createElement('div');
+        h.className = 'header-cell';
+        h.textContent = letter;
+        boardEl.appendChild(h);
+      });
+
+      // Cells
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (r === 2 && c === 2) {
+            cell.textContent = 'FREE';
+            cell.classList.add('marked');
+            markedState[r][c] = true;
+          } else {
+            cell.textContent = boardState[r][c];
+            cell.onclick = () => toggleCell(r, c, cell);
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function toggleCell(r, c, el) {
+      markedState[r][c] = !markedState[r][c];
+      el.classList.toggle('marked', markedState[r][c]);
+      if (checkWin()) {
+        document.getElementById('status').textContent = 'BINGO! You win!';
+        tg.HapticFeedback?.notificationOccurred('success');
+      } else {
+        document.getElementById('status').textContent = '';
+      }
+    }
+
+    function callNumber() {
+      if (pool.length === 0) return;
+      const num = pool.pop();
+      called.unshift(num);
+      const letter = LETTERS[Math.floor((num - 1) / 15)];
+      document.getElementById('currentNum').textContent = `${letter}-${num}`;
+      document.getElementById('history').textContent = `Recent: ${called.slice(0, 5).join(', ')}`;
+      tg.HapticFeedback?.impactOccurred('light');
+    }
+
+    function checkWin() {
+      // Check rows and columns
+      for (let i = 0; i < 5; i++) {
+        if (markedState[i].every(Boolean)) return true;
+        if (markedState.every(row => row[i])) return true;
+      }
+      // Check diagonals
+      if ([0, 1, 2, 3, 4].every(i => markedState[i][i])) return true;
+      if ([0, 1, 2, 3, 4].every(i => markedState[i][4 - i])) return true;
+      return false;
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
