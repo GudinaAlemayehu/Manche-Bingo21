@@ -151,33 +151,127 @@
     .controls button.secondary { background: var(--card); }
     #status { margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--marked); min-height: 22px; }
 
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(18, 22, 42, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+    }
+
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      border-radius: 12px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #60a5fa;
+    }
+
+    .tab-panel {
+      width: 100%;
+      padding-bottom: 84px;
+    }
+
   </style>
 </head>
 <body>
-  <section id="lobby" class="view">
-    <h1 class="title">Welcome to <span>Manche</span><br />Bingo</h1>
-    <div class="stake-card">
-      <div class="stake-heading"><span class="play-mark">▷</span>Choose Your Room</div>
-      <button class="stake-btn btn-green" onclick="enterRoom(10)"><span>▷</span>Room 10</button>
-      <button class="stake-btn btn-blue" onclick="enterRoom(20)"><span>▷</span>Room 20</button>
-    </div>
-  </section>
+  <div id="tab-game" class="tab-panel">
+    <section id="lobby" class="view">
+      <h1 class="title">Welcome to <span>Manche</span><br />Bingo</h1>
+      <div class="stake-card">
+        <div class="stake-heading"><span class="play-mark">▷</span>Choose Your Room</div>
+        <button class="stake-btn btn-green" onclick="enterRoom(10)"><span>▷</span>Room 10</button>
+        <button class="stake-btn btn-blue" onclick="enterRoom(20)"><span>▷</span>Room 20</button>
+        <button type="button" class="stake-btn" style="background:#334155;" onclick="recordDemoGame('Room 10', 'Demo Win')">
+          Save Test Result
+        </button>
+      </div>
+    </section>
 
-  <section id="game" class="view hidden">
-    <h2 id="roomLabel" class="room-label"></h2>
-    <div class="caller-box">
-      <div style="font-size: 13px; color: var(--hint);">CURRENT NUMBER</div>
-      <div class="called-num" id="currentNum">--</div>
-      <div style="font-size: 13px; color: var(--hint);" id="history">Tap "Call Next" to start</div>
+    <section id="game" class="view hidden">
+      <h2 id="roomLabel" class="room-label"></h2>
+      <div class="caller-box">
+        <div style="font-size: 13px; color: var(--hint);">CURRENT NUMBER</div>
+        <div class="called-num" id="currentNum">--</div>
+        <div style="font-size: 13px; color: var(--hint);" id="history">Tap "Call Next" to start</div>
+      </div>
+      <div class="board" id="board"></div>
+      <div class="controls">
+        <button onclick="callNumber()">Call Next</button>
+        <button class="secondary" onclick="initGame()">New Card</button>
+      </div>
+      <button class="stake-btn btn-blue" style="max-width: 380px; min-height: 54px; margin-top: 12px; font-size: 18px;" onclick="backToLobby()">← Back to rooms</button>
+      <div id="status"></div>
+    </section>
+  </div>
+
+  <div id="tab-history" class="tab-panel hidden">
+    <div class="stake-card">
+      <div class="stake-heading">Game History</div>
+      <ul id="history-list" style="padding-left:18px;margin:0 0 14px;color:#cbd5e1;"></ul>
+      <div style="display:flex;gap:10px;">
+        <button type="button" class="stake-btn btn-blue" onclick="openTab('game')">Play Again</button>
+        <button type="button" class="stake-btn" style="background:#475569;" onclick="clearHistory()">Clear</button>
+      </div>
     </div>
-    <div class="board" id="board"></div>
-    <div class="controls">
-      <button onclick="callNumber()">Call Next</button>
-      <button class="secondary" onclick="initGame()">New Card</button>
+  </div>
+
+  <div id="tab-wallet" class="tab-panel hidden">
+    <div class="stake-card">
+      <div class="stake-heading">Wallet</div>
+      <p style="margin:0 0 14px;">Demo Balance: <strong id="wallet-balance">0</strong> PTS</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="stake-btn btn-green" onclick="adjustBalance(100)">+100 Demo</button>
+        <button type="button" class="stake-btn btn-blue" onclick="adjustBalance(-20)">-20 Stake</button>
+        <button type="button" class="stake-btn" style="background:#334155;" onclick="sendWalletActionToBot()">Notify Bot</button>
+      </div>
     </div>
-    <button class="stake-btn btn-blue" style="max-width: 380px; min-height: 54px; margin-top: 12px; font-size: 18px;" onclick="backToLobby()">← Back to rooms</button>
-    <div id="status"></div>
-  </section>
+  </div>
+
+  <div id="tab-profile" class="tab-panel hidden">
+    <div class="stake-card">
+      <div class="stake-heading">Profile</div>
+      <p id="profile-name" style="margin:0 0 6px;">Player: Guest</p>
+      <p id="profile-id" style="margin:0 0 14px;color:#94a3b8;">Telegram ID: --</p>
+      <div style="display:flex;gap:10px;">
+        <button type="button" class="stake-btn btn-blue" onclick="refreshTelegramProfile()">Sync Telegram</button>
+        <button type="button" class="stake-btn" style="background:#475569;" onclick="copyAppLink()">Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Main actions">
+    <button type="button" class="nav-btn active" data-tab="game" onclick="openTab('game')">
+      <span>🎮</span><span>Game</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="history" onclick="openTab('history')">
+      <span>🕒</span><span>History</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="wallet" onclick="openTab('wallet')">
+      <span>👛</span><span>Wallet</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="profile" onclick="openTab('profile')">
+      <span>👤</span><span>Profile</span>
+    </button>
+  </nav>
 
   <script>
     const tg = window.Telegram?.WebApp;
@@ -185,6 +279,101 @@
     tg?.expand();
     tg?.setHeaderColor?.('#2b1055');
     tg?.setBackgroundColor?.('#171936');
+
+    const KEYS = {
+      balance: 'manche_demo_balance',
+      history: 'manche_game_history'
+    };
+
+    function openTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+
+      tg?.HapticFeedback?.selectionChanged?.();
+    }
+
+    function getBalance() {
+      return Number(localStorage.getItem(KEYS.balance) || '0');
+    }
+
+    function renderWallet() {
+      const el = document.getElementById('wallet-balance');
+      if (el) el.textContent = String(getBalance());
+    }
+
+    function adjustBalance(delta) {
+      const next = Math.max(0, getBalance() + delta);
+      localStorage.setItem(KEYS.balance, String(next));
+      renderWallet();
+      recordDemoGame('Wallet', delta >= 0 ? `+${delta} Demo` : `${delta} Stake`);
+    }
+
+    function recordDemoGame(room, outcome) {
+      const list = JSON.parse(localStorage.getItem(KEYS.history) || '[]');
+      list.unshift(`${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — ${room}: ${outcome}`);
+      localStorage.setItem(KEYS.history, JSON.stringify(list.slice(0, 20)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const ul = document.getElementById('history-list');
+      if (!ul) return;
+      const list = JSON.parse(localStorage.getItem(KEYS.history) || '[]');
+      ul.replaceChildren();
+      if (list.length === 0) {
+        const item = document.createElement('li');
+        item.textContent = 'No games recorded yet.';
+        item.style.marginBottom = '6px';
+        ul.appendChild(item);
+        return;
+      }
+      list.forEach(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        item.style.marginBottom = '6px';
+        ul.appendChild(item);
+      });
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(KEYS.history);
+      renderHistory();
+    }
+
+    function refreshTelegramProfile() {
+      const user = tg?.initDataUnsafe?.user;
+      const nameEl = document.getElementById('profile-name');
+      const idEl = document.getElementById('profile-id');
+      if (user && nameEl && idEl) {
+        const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Player';
+        nameEl.textContent = `Player: ${fullName}`;
+        idEl.textContent = `Telegram ID: ${user.id}`;
+      }
+    }
+
+    function sendWalletActionToBot() {
+      const payload = JSON.stringify({ action: 'wallet_check', balance: getBalance() });
+      if (tg?.initData) {
+        tg.sendData(payload);
+      } else {
+        alert(`Demo balance: ${getBalance()} PTS (open inside Telegram to send data to bot).`);
+      }
+    }
+
+    async function copyAppLink() {
+      const url = window.location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+        alert('Link copied!');
+      } catch {
+        alert(url);
+      }
+    }
 
     const LETTERS = ['B', 'I', 'N', 'G', 'O'];
     let boardState = [];
@@ -198,6 +387,9 @@
       document.getElementById('lobby').classList.add('hidden');
       document.getElementById('game').classList.remove('hidden');
       document.getElementById('roomLabel').textContent = `Room ${tier}`;
+      refreshTelegramProfile();
+      renderWallet();
+      renderHistory();
       initGame();
       tg?.HapticFeedback?.impactOccurred('medium');
     }
