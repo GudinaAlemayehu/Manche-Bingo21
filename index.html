@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Manche Bingo</title>
   <!-- Telegram Mini App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -814,6 +817,17 @@
   </div>
 
   <script>
+    const MANCH_BUILD = '4a9f543-winner-modal';
+    document.documentElement.dataset.build = MANCH_BUILD;
+    try {
+      if (window.Telegram?.WebApp?.initData && sessionStorage.getItem('manche_loaded_build') !== MANCH_BUILD) {
+        sessionStorage.setItem('manche_loaded_build', MANCH_BUILD);
+        const reloadUrl = new URL(window.location.href);
+        reloadUrl.searchParams.set('mb_build', MANCH_BUILD);
+        window.location.replace(reloadUrl.href);
+      }
+    } catch {}
+
     const tg = window.Telegram?.WebApp;
     tg?.ready();
     tg?.expand();
