@@ -808,6 +808,123 @@
     .ios-switch input:checked + .ios-slider { background: #10b981; }
     .ios-switch input:checked + .ios-slider::before { transform: translateX(22px); }
 
+    #tab-wallet {
+      max-width: 440px;
+      padding: 0 0 88px;
+    }
+    .wallet-header {
+      min-height: 92px;
+      padding: 18px 16px 16px;
+      background: linear-gradient(180deg, #581c87 0%, #3b1764 65%, rgba(24, 24, 52, 0) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+    }
+    .wallet-header h2 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1;
+    }
+    .wallet-refresh {
+      border: 0;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .wallet-body { padding: 0 16px; }
+    .wallet-phone-row {
+      min-height: 84px;
+      border-radius: 16px;
+      background: rgba(25, 29, 58, 0.92);
+      border: 1px solid rgba(255,255,255,.06);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      margin: 8px 0 14px;
+    }
+    .wallet-user-icon {
+      width: 28px;
+      color: #94a3b8;
+      font-size: 24px;
+      text-align: center;
+    }
+    .wallet-phone-number {
+      flex: 1;
+      font-size: 23px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: .2px;
+    }
+    .wallet-verified {
+      border: 1px solid rgba(16,185,129,.35);
+      background: rgba(16,185,129,.16);
+      color: #10b981;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .wallet-tabs {
+      height: 70px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 16px;
+      background: rgba(25,29,58,.92);
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .wallet-tab {
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .wallet-tab.active {
+      background: rgba(71,85,105,.48);
+      color: #fff;
+    }
+    .wallet-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .wallet-card {
+      min-height: 96px;
+      border-radius: 16px;
+      background: rgba(25,29,58,.92);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px;
+    }
+    .wallet-card-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #94a3b8;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .wallet-card-value {
+      font-size: 34px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .wallet-card-value.play { color: #10b981; }
+    .wallet-history-panel {
+      max-height: 250px;
+      overflow-y: auto;
+      border-radius: 16px;
+      background: rgba(25,29,58,.92);
+      padding: 14px 18px;
+      color: #cbd5e1;
+    }
+
     .register-gate {
       position: fixed;
       inset: 0;
@@ -971,13 +1088,32 @@
   </div>
 
   <div id="tab-wallet" class="tab-panel hidden">
-    <div class="stake-card">
-      <div class="stake-heading">Wallet</div>
-      <p style="margin:0 0 14px;">Demo Balance: <strong id="wallet-balance">0</strong> PTS</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button type="button" class="stake-btn btn-green" onclick="adjustBalance(100)">+100 Demo</button>
-        <button type="button" class="stake-btn btn-blue" onclick="adjustBalance(-20)">-20 Stake</button>
-        <button type="button" class="stake-btn" style="background:#334155;" onclick="sendWalletActionToBot()">Notify Bot</button>
+    <div class="wallet-header">
+      <h2>Wallet</h2>
+      <button type="button" class="wallet-refresh" onclick="renderWalletScreen()" aria-label="Refresh wallet">↻</button>
+    </div>
+    <div class="wallet-body">
+      <div class="wallet-phone-row">
+        <span class="wallet-user-icon">♙</span>
+        <span class="wallet-phone-number" id="wallet-phone">0917327381</span>
+        <span class="wallet-verified">✓ Verified</span>
+      </div>
+      <div class="wallet-tabs">
+        <button type="button" class="wallet-tab active" data-wallet-tab="balance" onclick="openWalletTab('balance')">Balance</button>
+        <button type="button" class="wallet-tab" data-wallet-tab="history" onclick="openWalletTab('history')">History</button>
+      </div>
+      <div id="wallet-balance-panel" class="wallet-cards">
+        <div class="wallet-card">
+          <div class="wallet-card-left"><span>◉</span><span>Main Wallet</span></div>
+          <div class="wallet-card-value" id="wallet-balance">60</div>
+        </div>
+        <div class="wallet-card">
+          <div class="wallet-card-left"><span>◉</span><span>Play Wallet</span></div>
+          <div class="wallet-card-value play" id="wallet-play-balance">0.0</div>
+        </div>
+      </div>
+      <div id="wallet-history-panel" class="wallet-history-panel hidden">
+        <ul id="wallet-history-list" style="margin:0;padding-left:18px;"></ul>
       </div>
     </div>
   </div>
@@ -1251,6 +1387,7 @@
       const target = document.getElementById(`tab-${tabName}`);
       if (target) target.classList.remove('hidden');
       if (tabName === 'profile') renderProfileScreen();
+      if (tabName === 'wallet') renderWalletScreen();
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -1271,7 +1408,51 @@
 
     function renderWallet() {
       const el = document.getElementById('wallet-balance');
-      if (el) el.textContent = String(getBalance());
+      if (el) el.textContent = String(localStorage.getItem(KEYS.balance) === null ? 60 : getBalance());
+      const playEl = document.getElementById('wallet-play-balance');
+      const playBalance = getPlayWallet();
+      if (playEl) playEl.textContent = playBalance.toFixed(1);
+    }
+
+    function openWalletTab(tabName) {
+      document.querySelectorAll('.wallet-tab').forEach(button => {
+        button.classList.toggle('active', button.dataset.walletTab === tabName);
+      });
+      document.getElementById('wallet-balance-panel')?.classList.toggle('hidden', tabName !== 'balance');
+      document.getElementById('wallet-history-panel')?.classList.toggle('hidden', tabName !== 'history');
+      if (tabName === 'history') renderWalletHistory();
+    }
+
+    function renderWalletHistory() {
+      const list = document.getElementById('wallet-history-list');
+      if (!list) return;
+      const history = JSON.parse(localStorage.getItem(KEYS.history) || '[]');
+      list.replaceChildren();
+      if (history.length === 0) {
+        const item = document.createElement('li');
+        item.textContent = 'No wallet history yet.';
+        list.appendChild(item);
+        return;
+      }
+      history.forEach(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        item.style.marginBottom = '8px';
+        list.appendChild(item);
+      });
+    }
+
+    function renderWalletScreen() {
+      renderWallet();
+      const profile = getRegisteredProfile();
+      const phoneEl = document.getElementById('wallet-phone');
+      if (phoneEl) {
+        phoneEl.textContent =
+          profile?.phone ||
+          tg?.initDataUnsafe?.user?.phone_number ||
+          '0917327381';
+      }
+      openWalletTab('balance');
     }
 
     function adjustBalance(delta) {
