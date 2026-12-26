@@ -151,6 +151,145 @@
     .controls button.secondary { background: var(--card); }
     #status { margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--marked); min-height: 22px; }
 
+    .live-hud {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr 0.65fr 0.9fr 0.75fr;
+      gap: 4px;
+      width: 100%;
+      max-width: 440px;
+      background: #432874;
+      border-radius: 10px 10px 0 0;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .live-hud .k { color: #cbd5e1; }
+    .live-hud .v { font-size: 14px; font-weight: 800; color: #fff; }
+    .live-split {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 8px;
+      width: 100%;
+      max-width: 440px;
+      background: rgba(34, 31, 66, 0.92);
+      padding: 8px;
+      border-radius: 0 0 12px 12px;
+    }
+    .master-cols {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+    }
+    .master-hdr {
+      text-align: center;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 5px 0;
+      border-radius: 5px;
+      color: #fff;
+    }
+    .master-num {
+      height: 24px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .master-num.called { background: #ea580c; color: #fff; }
+    .caller-panel { display: flex; flex-direction: column; gap: 8px; }
+    .recent-pills { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .recent-pill {
+      background: #ea580c;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 999px;
+    }
+    .ball-stage {
+      background: linear-gradient(180deg, #3b3564, #252244);
+      border-radius: 12px;
+      padding: 16px 8px;
+      display: grid;
+      place-items: center;
+    }
+    .ball-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 999px;
+      background: #f8fafc;
+      color: #312e81;
+      border: 5px solid #facc15;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 900;
+    }
+    .auto-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .multi-cards-box {
+      background: rgba(20, 22, 46, 0.85);
+      border-radius: 10px;
+      padding: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mini-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .mini-card-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .mini-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+    .mini-cell {
+      height: 24px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.09);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .mini-cell.marked { background: #16a34a; color: #fff; }
+    .live-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.4fr;
+      gap: 8px;
+      width: 100%;
+      max-width: 440px;
+      margin-top: 10px;
+      padding-bottom: 76px;
+    }
+    .live-footer button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px;
+      color: #fff;
+      cursor: pointer;
+    }
+    .btn-leave { background: #ea580c; font-weight: 800; }
+    .btn-refresh { background: #475569; font-weight: 700; }
+    .btn-auto { background: linear-gradient(90deg, #d97706, #ea580c); font-weight: 800; }
+
     .selector-topbar {
       display: flex;
       justify-content: space-between;
@@ -337,6 +476,40 @@
       </div>
       <button class="stake-btn btn-blue" style="max-width: 380px; min-height: 54px; margin-top: 12px; font-size: 18px;" onclick="backToLobby()">← Back to rooms</button>
       <div id="status"></div>
+    </section>
+
+    <section id="live-game" class="view hidden">
+      <div class="live-hud">
+        <div><div class="k">Game ID</div><div class="v" id="hud-game-id">--</div></div>
+        <div><div class="k">Players</div><div class="v" id="hud-players">1</div></div>
+        <div><div class="k">Bet</div><div class="v" id="hud-bet">10</div></div>
+        <div><div class="k">Derash</div><div class="v" id="hud-derash">0</div></div>
+        <div><div class="k">Called</div><div class="v" id="hud-called-count">0</div></div>
+      </div>
+      <div class="live-split">
+        <div id="master-board" class="master-cols" aria-label="Called numbers"></div>
+        <div class="caller-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div id="recent-pills" class="recent-pills" aria-live="polite"></div>
+            <button type="button" id="mute-btn" onclick="toggleSoundMute()"
+              aria-label="Toggle caller sound"
+              style="background:none;border:0;color:#fff;font-size:16px;cursor:pointer;">🔊</button>
+          </div>
+          <div class="ball-stage">
+            <div class="ball-ring" id="current-ball" aria-live="polite">--</div>
+          </div>
+          <label class="auto-row">
+            <span>Automatic marking</span>
+            <input type="checkbox" id="auto-mark-toggle" checked />
+          </label>
+          <div id="multi-cards-box" class="multi-cards-box"></div>
+        </div>
+      </div>
+      <div class="live-footer">
+        <button type="button" class="btn-leave" onclick="leaveLiveGame()">Leave</button>
+        <button type="button" class="btn-refresh" onclick="resetLiveRound()">Refresh</button>
+        <button type="button" class="btn-auto" id="auto-call-btn" onclick="toggleAutoCall()">Automatic</button>
+      </div>
     </section>
 
     <section id="card-selector" class="view hidden">
@@ -537,6 +710,11 @@
     let previewCardNum = null;
     let countdownRemaining = COUNTDOWN_SECONDS;
     let countdownInterval = null;
+    let livePool = [];
+    let liveCalled = new Set();
+    let liveRecent = [];
+    let autoCallTimer = null;
+    let soundMuted = false;
 
     function enterRoom(tier) {
       openCardSelector(tier);
@@ -731,21 +909,205 @@
 
     function launchGameWithSelectedCards() {
       const chosen = [...selectedCards].sort((a, b) => a - b);
-      if (chosen.length < 2) return;
-
-      const firstCardIndex = chosen[0] - 1;
       stopCountdown(false);
       stake = currentStake;
-      document.getElementById('card-selector').classList.add('hidden');
-      document.getElementById('game').classList.remove('hidden');
-
-      const roomLabel = document.getElementById('roomLabel');
-      if (roomLabel) {
-        roomLabel.textContent = `Stake ${currentStake} — Cards ${chosen.join(', ')}`;
+      if (chosen.length < 2) {
+        document.getElementById('card-selector').classList.add('hidden');
+        document.getElementById('game').classList.remove('hidden');
+        selectRoomCard(currentStake, (chosen[0] || 1) - 1);
+        return;
       }
 
-      selectRoomCard(currentStake, firstCardIndex);
+      document.getElementById('card-selector').classList.add('hidden');
+      document.getElementById('game').classList.add('hidden');
+      document.getElementById('live-game').classList.remove('hidden');
+
+      document.getElementById('hud-game-id').textContent =
+        `MB${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      document.getElementById('hud-players').textContent = String(Math.max(chosen.length, 2));
+      document.getElementById('hud-bet').textContent = String(currentStake);
+      document.getElementById('hud-derash').textContent = String(Math.max(chosen.length, 2) * currentStake);
+
+      resetLiveRound();
+      startAutoCall();
       recordDemoGame(`Stake ${currentStake}`, `Started (${chosen.length} cards)`);
+    }
+
+    function letterForNum(num) {
+      return LETTERS[Math.floor((num - 1) / 15)];
+    }
+
+    function resetLiveRound() {
+      stopAutoCall();
+      liveCalled = new Set();
+      liveRecent = [];
+      livePool = shuffle(Array.from({ length: 75 }, (_, index) => index + 1));
+
+      document.getElementById('hud-called-count').textContent = '0';
+      document.getElementById('current-ball').textContent = '--';
+      document.getElementById('recent-pills').replaceChildren();
+      renderMasterBoard();
+      renderMultiCards([...selectedCards].sort((a, b) => a - b));
+    }
+
+    function renderMasterBoard() {
+      const board = document.getElementById('master-board');
+      const fragment = document.createDocumentFragment();
+      LETTERS.forEach((letter) => {
+        const header = document.createElement('div');
+        header.className = 'master-hdr';
+        header.textContent = letter;
+        fragment.appendChild(header);
+      });
+
+      for (let row = 0; row < 15; row++) {
+        for (let col = 0; col < 5; col++) {
+          const num = col * 15 + row + 1;
+          const cell = document.createElement('div');
+          cell.className = `master-num${liveCalled.has(num) ? ' called' : ''}`;
+          cell.dataset.num = String(num);
+          cell.textContent = String(num);
+          fragment.appendChild(cell);
+        }
+      }
+      board.replaceChildren(fragment);
+    }
+
+    function renderMultiCards(cardNumbers) {
+      const box = document.getElementById('multi-cards-box');
+      const deck = buildRoomDeck(currentStake);
+      const fragment = document.createDocumentFragment();
+
+      cardNumbers.forEach((cardNum) => {
+        const grid = deck[cardNum - 1];
+        if (!grid) return;
+
+        const card = document.createElement('div');
+        card.className = 'mini-card';
+        card.dataset.card = String(cardNum);
+
+        const heading = document.createElement('div');
+        heading.className = 'mini-card-hdr';
+        const title = document.createElement('span');
+        title.textContent = `Cartela #${cardNum}`;
+        const claimButton = document.createElement('button');
+        claimButton.type = 'button';
+        claimButton.textContent = 'BINGO';
+        claimButton.setAttribute('aria-label', `Claim Bingo on Cartela ${cardNum}`);
+        claimButton.style.cssText = 'background:#16a34a;color:#fff;border:0;border-radius:5px;padding:2px 7px;font-size:10px;font-weight:800;cursor:pointer;';
+        claimButton.onclick = () => claimBingo(cardNum);
+        heading.append(title, claimButton);
+
+        const cells = document.createElement('div');
+        cells.className = 'mini-grid';
+        for (let row = 0; row < 5; row++) {
+          for (let col = 0; col < 5; col++) {
+            const cell = document.createElement('div');
+            cell.className = 'mini-cell';
+            if (row === 2 && col === 2) {
+              cell.textContent = '✦';
+              cell.classList.add('marked');
+            } else {
+              const value = grid[row][col];
+              cell.textContent = String(value);
+              cell.dataset.val = String(value);
+              if (liveCalled.has(value)) cell.classList.add('marked');
+            }
+            cells.appendChild(cell);
+          }
+        }
+        card.append(heading, cells);
+        fragment.appendChild(card);
+      });
+      box.replaceChildren(fragment);
+    }
+
+    function callNextLiveNumber() {
+      if (!livePool.length) {
+        stopAutoCall();
+        return;
+      }
+
+      const num = livePool.pop();
+      liveCalled.add(num);
+      liveRecent = [`${letterForNum(num)}-${num}`, ...liveRecent.slice(0, 3)];
+      document.getElementById('current-ball').textContent = liveRecent[0];
+      document.getElementById('hud-called-count').textContent = String(liveCalled.size);
+
+      const recentPills = document.getElementById('recent-pills');
+      recentPills.replaceChildren(...liveRecent.map((tag) => {
+        const pill = document.createElement('span');
+        pill.className = 'recent-pill';
+        pill.textContent = tag;
+        return pill;
+      }));
+      document.querySelector(`#master-board .master-num[data-num="${num}"]`)
+        ?.classList.add('called');
+
+      if (document.getElementById('auto-mark-toggle').checked) {
+        document.querySelectorAll(`#multi-cards-box .mini-cell[data-val="${num}"]`)
+          .forEach((cell) => cell.classList.add('marked'));
+      }
+      if (!soundMuted && 'speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(`${letterForNum(num)} ${num}`);
+        utterance.rate = 1.05;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utterance);
+      }
+      if (!livePool.length) stopAutoCall();
+    }
+
+    function startAutoCall() {
+      if (autoCallTimer || !livePool.length) return;
+      callNextLiveNumber();
+      if (!livePool.length) return;
+      autoCallTimer = setInterval(callNextLiveNumber, 3500);
+      document.getElementById('auto-call-btn').textContent = 'Pause Auto';
+    }
+
+    function stopAutoCall() {
+      if (autoCallTimer) {
+        clearInterval(autoCallTimer);
+        autoCallTimer = null;
+      }
+      const button = document.getElementById('auto-call-btn');
+      if (button) button.textContent = 'Automatic';
+    }
+
+    function toggleAutoCall() {
+      if (autoCallTimer) stopAutoCall();
+      else startAutoCall();
+    }
+
+    function toggleSoundMute() {
+      soundMuted = !soundMuted;
+      document.getElementById('mute-btn').textContent = soundMuted ? '🔇' : '🔊';
+    }
+
+    function claimBingo(cardNum) {
+      const grid = buildRoomDeck(currentStake)[cardNum - 1];
+      const isMarked = (row, col) =>
+        (row === 2 && col === 2) || liveCalled.has(grid[row][col]);
+      const hasWinningLine = Array.from({ length: 5 }, (_, index) =>
+        Array.from({ length: 5 }, (_, offset) => isMarked(index, offset)).every(Boolean)
+        || Array.from({ length: 5 }, (_, offset) => isMarked(offset, index)).every(Boolean)
+      ).some(Boolean)
+        || Array.from({ length: 5 }, (_, index) => isMarked(index, index)).every(Boolean)
+        || Array.from({ length: 5 }, (_, index) => isMarked(index, 4 - index)).every(Boolean);
+
+      if (!hasWinningLine) {
+        alert(`No Bingo yet on Cartela #${cardNum}.`);
+        return;
+      }
+      stopAutoCall();
+      alert(`Bingo verified on Cartela #${cardNum} after ${liveCalled.size} calls!`);
+      recordDemoGame(`Stake ${currentStake}`, `Won (#${cardNum})`);
+    }
+
+    function leaveLiveGame() {
+      stopAutoCall();
+      document.getElementById('live-game').classList.add('hidden');
+      document.getElementById('lobby').classList.remove('hidden');
     }
 
     function backToLobby() {
