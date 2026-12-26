@@ -233,6 +233,32 @@
       border-color: #fdba74;
       color: #fff;
     }
+    .card-tile.previewing {
+      background: #16a34a;
+      border-color: #86efac;
+      color: #fff;
+    }
+    .cartela-preview {
+      width: 100%;
+      max-width: 420px;
+      margin-top: 14px;
+      padding-bottom: 16px;
+    }
+    .cartela-preview-title {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .cartela-preview .board {
+      margin: 0 auto 0;
+    }
+    .cell.free {
+      color: #fbbf24;
+      background: rgba(16, 185, 129, 0.42);
+      border-color: #34d399;
+      font-size: clamp(24px, 7vw, 32px);
+    }
     .selector-hint {
       width: 100%;
       max-width: 420px;
@@ -336,6 +362,7 @@
       <div class="card-picker-wrap">
         <div id="card-grid-400" class="card-grid-400"></div>
       </div>
+      <div id="cartela-preview" class="cartela-preview hidden"></div>
       <div class="selector-hint" id="selector-hint">
         Select at least 2 cards to start the 40s countdown (0/400 selected).
       </div>
@@ -507,6 +534,7 @@
     let activeCardIndex = 0;
     let currentStake = 10;
     let selectedCards = new Set();
+    let previewCardNum = null;
     let countdownRemaining = COUNTDOWN_SECONDS;
     let countdownInterval = null;
 
@@ -550,6 +578,7 @@
       currentStake = stakeAmount;
       activeRoom = stakeAmount;
       selectedCards.clear();
+      previewCardNum = null;
       stopCountdown(true);
       buildRoomDeck(activeRoom);
 
@@ -558,12 +587,14 @@
       document.getElementById('card-selector').classList.remove('hidden');
 
       render400CardGrid();
+      renderCartelaPreview(null);
       syncHud();
     }
 
     function backToLobbyFromSelector() {
       stopCountdown(true);
       selectedCards.clear();
+      previewCardNum = null;
       document.getElementById('card-selector').classList.add('hidden');
       document.getElementById('game').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
@@ -572,7 +603,9 @@
     function refreshSelection() {
       stopCountdown(true);
       selectedCards.clear();
+      previewCardNum = null;
       render400CardGrid();
+      renderCartelaPreview(null);
       syncHud();
     }
 
@@ -584,26 +617,90 @@
       for (let cardNum = 1; cardNum <= CARDS_PER_ROOM; cardNum++) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = `card-tile${selectedCards.has(cardNum) ? ' selected' : ''}`;
+        button.className = 'card-tile';
+        button.dataset.card = String(cardNum);
         button.textContent = String(cardNum);
         button.setAttribute('aria-pressed', String(selectedCards.has(cardNum)));
-        button.onclick = () => toggleCardSelection(cardNum, button);
+        button.onclick = () => toggleCardSelection(cardNum);
         frag.appendChild(button);
       }
       grid.replaceChildren(frag);
+      syncCardGridHighlights();
     }
 
-    function toggleCardSelection(cardNum, button) {
+    function toggleCardSelection(cardNum) {
       if (selectedCards.has(cardNum)) {
-        selectedCards.delete(cardNum);
-        button.classList.remove('selected');
+        if (previewCardNum !== cardNum) {
+          previewCardNum = cardNum;
+        } else {
+          selectedCards.delete(cardNum);
+          previewCardNum = [...selectedCards].pop() ?? null;
+        }
       } else {
         selectedCards.add(cardNum);
-        button.classList.add('selected');
+        previewCardNum = cardNum;
       }
-      button.setAttribute('aria-pressed', String(selectedCards.has(cardNum)));
+
+      syncCardGridHighlights();
+      renderCartelaPreview(previewCardNum);
       evaluateCountdownState();
       syncHud();
+    }
+
+    function syncCardGridHighlights() {
+      const tiles = document.querySelectorAll('#card-grid-400 .card-tile');
+      tiles.forEach((el) => {
+        const cardNum = Number(el.dataset.card);
+        const isSelected = selectedCards.has(cardNum);
+        const isPreview = previewCardNum === cardNum;
+
+        el.classList.toggle('selected', isSelected && !isPreview);
+        el.classList.toggle('previewing', isPreview);
+        el.setAttribute('aria-pressed', String(isSelected));
+      });
+    }
+
+    function renderCartelaPreview(cardNum) {
+      const previewEl = document.getElementById('cartela-preview');
+      if (!previewEl) return;
+
+      if (!cardNum) {
+        previewEl.classList.add('hidden');
+        previewEl.replaceChildren();
+        return;
+      }
+
+      const deck = buildRoomDeck(activeRoom);
+      const grid = deck[cardNum - 1];
+      const title = document.createElement('div');
+      title.className = 'cartela-preview-title';
+      title.textContent = `Preview — Card ${cardNum}`;
+
+      const board = document.createElement('div');
+      board.className = 'board';
+      LETTERS.forEach(letter => {
+        const header = document.createElement('div');
+        header.className = 'header-cell';
+        header.textContent = letter;
+        board.appendChild(header);
+      });
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (r === 2 && c === 2) {
+            cell.textContent = '✦';
+            cell.classList.add('free');
+          } else {
+            cell.textContent = String(grid[r][c]);
+          }
+          board.appendChild(cell);
+        }
+      }
+
+      previewEl.replaceChildren(title, board);
+      previewEl.classList.remove('hidden');
     }
 
     function evaluateCountdownState() {
@@ -753,8 +850,8 @@
           const cell = document.createElement('div');
           cell.className = 'cell';
           if (r === 2 && c === 2) {
-            cell.textContent = 'FREE';
-            cell.classList.add('marked');
+            cell.textContent = '✦';
+            cell.classList.add('marked', 'free');
             markedState[r][c] = true;
           } else {
             cell.textContent = grid[r][c];
