@@ -377,26 +377,68 @@
       border-color: #86efac;
       color: #fff;
     }
-    .cartela-preview {
+    .cartela-preview-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
       width: 100%;
-      max-width: 420px;
-      margin-top: 14px;
-      padding-bottom: 16px;
+      max-width: 440px;
+      margin-top: 12px;
+      padding-bottom: 84px;
     }
-    .cartela-preview-title {
+    .cartela-box {
+      background: rgba(25, 24, 54, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px;
+    }
+    .cartela-title {
       text-align: center;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
-      margin-bottom: 8px;
+      color: #f8fafc;
+      margin-bottom: 6px;
     }
-    .cartela-preview .board {
-      margin: 0 auto 0;
+    .bingo-banner, .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
     }
+    .bingo-banner { margin-bottom: 4px; }
+    .bingo-banner div {
+      text-align: center;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 0;
+      border-radius: 4px;
+      color: #fff;
+    }
+    .b-col { background: #2563eb; }
+    .i-col { background: #0284c7; }
+    .n-col { background: #9333ea; }
+    .g-col { background: #16a34a; }
+    .o-col { background: #ea580c; }
+    .preview-cell {
+      height: 30px;
+      border-radius: 5px;
+      background: rgba(30, 27, 62, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .preview-cell.free { background: #16a34a; color: #fef08a; }
     .cell.free {
       color: #fbbf24;
       background: rgba(16, 185, 129, 0.42);
       border-color: #34d399;
       font-size: clamp(24px, 7vw, 32px);
+    }
+    .card-tile.selected, .card-tile.previewing {
+      background: #16a34a;
+      border-color: #86efac;
+      color: #fff;
     }
     .selector-hint {
       width: 100%;
@@ -535,9 +577,9 @@
       <div class="card-picker-wrap">
         <div id="card-grid-400" class="card-grid-400"></div>
       </div>
-      <div id="cartela-preview" class="cartela-preview hidden"></div>
+      <div id="cartela-preview-row" class="cartela-preview-row hidden"></div>
       <div class="selector-hint" id="selector-hint">
-        Select at least 2 cards to start the 40s countdown (0/400 selected).
+        Select 2 cards to start the 40s countdown (0/2 selected).
       </div>
     </section>
   </div>
@@ -696,6 +738,7 @@
 
     const LETTERS = ['B', 'I', 'N', 'G', 'O'];
     const CARDS_PER_ROOM = 400;
+    const MAX_CARDS_PER_PLAYER = 2;
     const COUNTDOWN_SECONDS = 40;
     const roomCardDecks = {};
     let boardState = [];
@@ -707,7 +750,6 @@
     let activeCardIndex = 0;
     let currentStake = 10;
     let selectedCards = new Set();
-    let previewCardNum = null;
     let countdownRemaining = COUNTDOWN_SECONDS;
     let countdownInterval = null;
     let livePool = [];
@@ -747,8 +789,8 @@
       if (hintEl) {
         const count = selectedCards.size;
         hintEl.textContent = count < 2
-          ? `Select at least 2 cards to start the 40s countdown (${count}/400 selected).`
-          : `Countdown running (${count} cards selected: ${[...selectedCards].slice(0, 6).join(', ')}${count > 6 ? '...' : ''}).`;
+          ? `Select ${2 - count} more card${count === 0 ? 's' : ''} to start the 40s countdown (${count}/${MAX_CARDS_PER_PLAYER} selected).`
+          : `Countdown running (2 cards selected: ${[...selectedCards].join(', ')}).`;
       }
     }
 
@@ -756,7 +798,6 @@
       currentStake = stakeAmount;
       activeRoom = stakeAmount;
       selectedCards.clear();
-      previewCardNum = null;
       stopCountdown(true);
       buildRoomDeck(activeRoom);
 
@@ -765,14 +806,14 @@
       document.getElementById('card-selector').classList.remove('hidden');
 
       render400CardGrid();
-      renderCartelaPreview(null);
+      renderSelectedCartelasSideBySide();
       syncHud();
     }
 
     function backToLobbyFromSelector() {
       stopCountdown(true);
       selectedCards.clear();
-      previewCardNum = null;
+      renderSelectedCartelasSideBySide();
       document.getElementById('card-selector').classList.add('hidden');
       document.getElementById('game').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
@@ -781,9 +822,8 @@
     function refreshSelection() {
       stopCountdown(true);
       selectedCards.clear();
-      previewCardNum = null;
       render400CardGrid();
-      renderCartelaPreview(null);
+      renderSelectedCartelasSideBySide();
       syncHud();
     }
 
@@ -808,19 +848,17 @@
 
     function toggleCardSelection(cardNum) {
       if (selectedCards.has(cardNum)) {
-        if (previewCardNum !== cardNum) {
-          previewCardNum = cardNum;
-        } else {
-          selectedCards.delete(cardNum);
-          previewCardNum = [...selectedCards].pop() ?? null;
-        }
+        selectedCards.delete(cardNum);
       } else {
+        if (selectedCards.size >= MAX_CARDS_PER_PLAYER) {
+          const oldestCard = selectedCards.values().next().value;
+          selectedCards.delete(oldestCard);
+        }
         selectedCards.add(cardNum);
-        previewCardNum = cardNum;
       }
 
       syncCardGridHighlights();
-      renderCartelaPreview(previewCardNum);
+      renderSelectedCartelasSideBySide();
       evaluateCountdownState();
       syncHud();
     }
@@ -830,55 +868,64 @@
       tiles.forEach((el) => {
         const cardNum = Number(el.dataset.card);
         const isSelected = selectedCards.has(cardNum);
-        const isPreview = previewCardNum === cardNum;
-
-        el.classList.toggle('selected', isSelected && !isPreview);
-        el.classList.toggle('previewing', isPreview);
+        el.classList.toggle('selected', isSelected);
+        el.classList.toggle('previewing', isSelected);
         el.setAttribute('aria-pressed', String(isSelected));
       });
     }
 
-    function renderCartelaPreview(cardNum) {
-      const previewEl = document.getElementById('cartela-preview');
-      if (!previewEl) return;
+    function renderSelectedCartelasSideBySide() {
+      const rowEl = document.getElementById('cartela-preview-row');
+      if (!rowEl) return;
 
-      if (!cardNum) {
-        previewEl.classList.add('hidden');
-        previewEl.replaceChildren();
+      const chosen = [...selectedCards];
+      if (!chosen.length) {
+        rowEl.classList.add('hidden');
+        rowEl.replaceChildren();
         return;
       }
 
       const deck = buildRoomDeck(activeRoom);
-      const grid = deck[cardNum - 1];
-      const title = document.createElement('div');
-      title.className = 'cartela-preview-title';
-      title.textContent = `Preview — Card ${cardNum}`;
+      rowEl.classList.remove('hidden');
+      const fragment = document.createDocumentFragment();
+      chosen.forEach((cardNum) => {
+        const grid = deck[cardNum - 1];
+        const box = document.createElement('div');
+        box.className = 'cartela-box';
 
-      const board = document.createElement('div');
-      board.className = 'board';
-      LETTERS.forEach(letter => {
-        const header = document.createElement('div');
-        header.className = 'header-cell';
-        header.textContent = letter;
-        board.appendChild(header);
-      });
+        const title = document.createElement('div');
+        title.className = 'cartela-title';
+        title.textContent = `Cartela No : ${cardNum}`;
 
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const cell = document.createElement('div');
-          cell.className = 'cell';
-          if (r === 2 && c === 2) {
-            cell.textContent = '✦';
-            cell.classList.add('free');
-          } else {
-            cell.textContent = String(grid[r][c]);
+        const banner = document.createElement('div');
+        banner.className = 'bingo-banner';
+        LETTERS.forEach((letter, index) => {
+          const header = document.createElement('div');
+          header.className = `${['b-col', 'i-col', 'n-col', 'g-col', 'o-col'][index]}`;
+          header.textContent = letter;
+          banner.appendChild(header);
+        });
+
+        const previewGrid = document.createElement('div');
+        previewGrid.className = 'preview-grid';
+        for (let row = 0; row < 5; row++) {
+          for (let col = 0; col < 5; col++) {
+            const cell = document.createElement('div');
+            cell.className = 'preview-cell';
+            if (row === 2 && col === 2) {
+              cell.textContent = '✦';
+              cell.classList.add('free');
+            } else {
+              cell.textContent = String(grid[row][col]);
+            }
+            previewGrid.appendChild(cell);
           }
-          board.appendChild(cell);
         }
-      }
 
-      previewEl.replaceChildren(title, board);
-      previewEl.classList.remove('hidden');
+        box.append(title, banner, previewGrid);
+        fragment.appendChild(box);
+      });
+      rowEl.replaceChildren(fragment);
     }
 
     function evaluateCountdownState() {
