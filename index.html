@@ -269,7 +269,9 @@
       font-size: 11px;
       font-weight: 700;
     }
+    .mini-cell-button { cursor: pointer; }
     .mini-cell.marked { background: #16a34a; color: #fff; }
+    .mini-cell-button:focus-visible { outline: 2px solid #facc15; outline-offset: 1px; }
     .live-footer {
       display: grid;
       grid-template-columns: 1fr 1fr 1.4fr;
@@ -289,6 +291,15 @@
     .btn-leave { background: #ea580c; font-weight: 800; }
     .btn-refresh { background: #475569; font-weight: 700; }
     .btn-auto { background: linear-gradient(90deg, #d97706, #ea580c); font-weight: 800; }
+    .btn-bingo-active {
+      background: linear-gradient(90deg, #facc15, #f59e0b);
+      color: #111827;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
 
     .selector-topbar {
       display: flex;
@@ -541,8 +552,8 @@
             <div class="ball-ring" id="current-ball" aria-live="polite">--</div>
           </div>
           <label class="auto-row">
-            <span>Automatic marking</span>
-            <input type="checkbox" id="auto-mark-toggle" checked />
+            <span>Automatic</span>
+            <input type="checkbox" id="auto-mode-toggle" checked onchange="setAutomaticMode(this.checked)" />
           </label>
           <div id="multi-cards-box" class="multi-cards-box"></div>
         </div>
@@ -550,7 +561,7 @@
       <div class="live-footer">
         <button type="button" class="btn-leave" onclick="leaveLiveGame()">Leave</button>
         <button type="button" class="btn-refresh" onclick="resetLiveRound()">Refresh</button>
-        <button type="button" class="btn-auto" id="auto-call-btn" onclick="toggleAutoCall()">Automatic</button>
+        <button type="button" class="btn-auto" id="live-primary-btn" onclick="handleLivePrimaryAction()">Automatic</button>
       </div>
     </section>
 
@@ -757,6 +768,9 @@
     let liveRecent = [];
     let autoCallTimer = null;
     let soundMuted = false;
+    let isAutomatic = true;
+    let liveCardGrids = {};
+    let roundFinished = false;
 
     function enterRoom(tier) {
       openCardSelector(tier);
@@ -989,12 +1003,18 @@
       liveCalled = new Set();
       liveRecent = [];
       livePool = shuffle(Array.from({ length: 75 }, (_, index) => index + 1));
+      liveCardGrids = {};
+      roundFinished = false;
+      document.getElementById('live-primary-btn').disabled = false;
+      document.getElementById('auto-mode-toggle').disabled = false;
 
       document.getElementById('hud-called-count').textContent = '0';
       document.getElementById('current-ball').textContent = '--';
       document.getElementById('recent-pills').replaceChildren();
+      setAutomaticMode(true);
       renderMasterBoard();
       renderMultiCards([...selectedCards].sort((a, b) => a - b));
+      startAutoCall();
     }
 
     function renderMasterBoard() {
@@ -1022,11 +1042,10 @@
 
     function renderMultiCards(cardNumbers) {
       const box = document.getElementById('multi-cards-box');
-      const deck = buildRoomDeck(currentStake);
       const fragment = document.createDocumentFragment();
 
       cardNumbers.forEach((cardNum) => {
-        const grid = deck[cardNum - 1];
+        const grid = getCardGridForLive(cardNum);
         if (!grid) return;
 
         const card = document.createElement('div');
@@ -1037,13 +1056,10 @@
         heading.className = 'mini-card-hdr';
         const title = document.createElement('span');
         title.textContent = `Cartela #${cardNum}`;
-        const claimButton = document.createElement('button');
-        claimButton.type = 'button';
-        claimButton.textContent = 'BINGO';
-        claimButton.setAttribute('aria-label', `Claim Bingo on Cartela ${cardNum}`);
-        claimButton.style.cssText = 'background:#16a34a;color:#fff;border:0;border-radius:5px;padding:2px 7px;font-size:10px;font-weight:800;cursor:pointer;';
-        claimButton.onclick = () => claimBingo(cardNum);
-        heading.append(title, claimButton);
+        const mode = document.createElement('span');
+        mode.style.color = '#94a3b8';
+        mode.textContent = isAutomatic ? 'Auto' : 'Manual';
+        heading.append(title, mode);
 
         const cells = document.createElement('div');
         cells.className = 'mini-grid';
@@ -1054,11 +1070,27 @@
             if (row === 2 && col === 2) {
               cell.textContent = '✦';
               cell.classList.add('marked');
+              cell.dataset.free = '1';
             } else {
               const value = grid[row][col];
+              cell.classList.add('mini-cell-button');
               cell.textContent = String(value);
+              cell.dataset.card = String(cardNum);
+              cell.dataset.r = String(row);
+              cell.dataset.c = String(col);
               cell.dataset.val = String(value);
-              if (liveCalled.has(value)) cell.classList.add('marked');
+              if (isAutomatic && liveCalled.has(value)) cell.classList.add('marked');
+              cell.setAttribute('role', 'button');
+              cell.setAttribute('tabindex', '0');
+              cell.setAttribute('aria-pressed', String(cell.classList.contains('marked')));
+              cell.setAttribute('aria-label', `Card ${cardNum}, ${value}${liveCalled.has(value) ? ', called' : ''}`);
+              cell.addEventListener('click', () => toggleManualCell(cell));
+              cell.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  toggleManualCell(cell);
+                }
+              });
             }
             cells.appendChild(cell);
           }
@@ -1069,8 +1101,118 @@
       box.replaceChildren(fragment);
     }
 
+    function getCardGridForLive(cardNum) {
+      if (liveCardGrids[cardNum]) return liveCardGrids[cardNum];
+      const deck = buildRoomDeck(currentStake);
+      liveCardGrids[cardNum] = deck[(cardNum - 1) % deck.length];
+      return liveCardGrids[cardNum];
+    }
+
+    function toggleManualCell(cell) {
+      if (roundFinished || isAutomatic || !liveCalled.has(Number(cell.dataset.val))) return;
+      cell.classList.toggle('marked');
+      cell.setAttribute('aria-pressed', String(cell.classList.contains('marked')));
+    }
+
+    function syncAutoMarksForAllCards() {
+      document.querySelectorAll('#multi-cards-box .mini-cell[data-val]').forEach((cell) => {
+        const marked = liveCalled.has(Number(cell.dataset.val));
+        cell.classList.toggle('marked', marked);
+        cell.setAttribute('aria-pressed', String(marked));
+      });
+    }
+
+    function setAutomaticMode(enabled) {
+      isAutomatic = Boolean(enabled);
+      const toggle = document.getElementById('auto-mode-toggle');
+      if (toggle) toggle.checked = isAutomatic;
+
+      const primaryButton = document.getElementById('live-primary-btn');
+      if (primaryButton && !roundFinished) {
+        primaryButton.textContent = isAutomatic ? 'Automatic' : 'BINGO';
+        primaryButton.className = isAutomatic ? 'btn-auto' : 'btn-bingo-active';
+      }
+
+      if (isAutomatic) {
+        syncAutoMarksForAllCards();
+        checkAutomaticWin();
+      } else {
+        document.querySelectorAll('#multi-cards-box .mini-cell[data-val]').forEach((cell) => {
+          cell.classList.remove('marked');
+          cell.setAttribute('aria-pressed', 'false');
+        });
+      }
+      document.querySelectorAll('#multi-cards-box .mini-card-hdr span:last-child')
+        .forEach((label) => { label.textContent = isAutomatic ? 'Auto' : 'Manual'; });
+    }
+
+    function handleLivePrimaryAction() {
+      if (roundFinished) return;
+      if (isAutomatic) {
+        setAutomaticMode(false);
+        return;
+      }
+      claimManualBingo();
+    }
+
+    function hasWinningPattern(cardNum, requireCalledForManual = false) {
+      const grid = getCardGridForLive(cardNum);
+      const cardElement = document.querySelector(`#multi-cards-box .mini-card[data-card="${cardNum}"]`);
+      const active = Array.from({ length: 5 }, (_, row) =>
+        Array.from({ length: 5 }, (_, col) => {
+          if (row === 2 && col === 2) return true;
+          const value = grid[row][col];
+          if (!requireCalledForManual) return liveCalled.has(value);
+          const cell = cardElement?.querySelector(`.mini-cell[data-r="${row}"][data-c="${col}"]`);
+          return Boolean(cell?.classList.contains('marked') && liveCalled.has(value));
+        })
+      );
+
+      for (let index = 0; index < 5; index++) {
+        if (active[index].every(Boolean)) return true;
+        if (active.every((row) => row[index])) return true;
+      }
+      if ([0, 1, 2, 3, 4].every((index) => active[index][index])) return true;
+      return [0, 1, 2, 3, 4].every((index) => active[index][4 - index]);
+    }
+
+    function checkAutomaticWin() {
+      if (roundFinished || !isAutomatic) return;
+      const winnerCard = [...selectedCards].find((cardNum) => hasWinningPattern(cardNum));
+      if (winnerCard) finishRoundWithWinner(winnerCard, 'Automatic Win');
+    }
+
+    function claimManualBingo() {
+      if (roundFinished) return;
+      const winnerCard = [...selectedCards].find((cardNum) => hasWinningPattern(cardNum, true));
+      if (!winnerCard) {
+        alert('No valid BINGO pattern matched against called numbers yet.');
+        return;
+      }
+      finishRoundWithWinner(winnerCard, 'Manual BINGO');
+    }
+
+    function finishRoundWithWinner(cardNum, modeLabel) {
+      if (roundFinished) return;
+      roundFinished = true;
+      stopAutoCall();
+
+      const prize = Number(document.getElementById('hud-derash')?.textContent) || 0;
+      const balance = Number(localStorage.getItem(KEYS.balance) || '0');
+      localStorage.setItem(KEYS.balance, String(balance + prize));
+      renderWallet();
+      syncHud();
+      recordDemoGame(`Stake ${currentStake}`, `${modeLabel} on #${cardNum} (+${prize})`);
+
+      const primaryButton = document.getElementById('live-primary-btn');
+      primaryButton.textContent = 'Round Finished';
+      primaryButton.disabled = true;
+      document.getElementById('auto-mode-toggle').disabled = true;
+      alert(`BINGO! Cartela No : ${cardNum} won via ${modeLabel} (Prize: ${prize}).`);
+    }
+
     function callNextLiveNumber() {
-      if (!livePool.length) {
+      if (roundFinished || !livePool.length) {
         stopAutoCall();
         return;
       }
@@ -1091,9 +1233,12 @@
       document.querySelector(`#master-board .master-num[data-num="${num}"]`)
         ?.classList.add('called');
 
-      if (document.getElementById('auto-mark-toggle').checked) {
-        document.querySelectorAll(`#multi-cards-box .mini-cell[data-val="${num}"]`)
-          .forEach((cell) => cell.classList.add('marked'));
+      if (isAutomatic) {
+        document.querySelectorAll(`#multi-cards-box .mini-cell[data-val="${num}"]`).forEach((cell) => {
+          cell.classList.add('marked');
+          cell.setAttribute('aria-pressed', 'true');
+        });
+        checkAutomaticWin();
       }
       if (!soundMuted && 'speechSynthesis' in window) {
         const utterance = new SpeechSynthesisUtterance(`${letterForNum(num)} ${num}`);
@@ -1105,11 +1250,10 @@
     }
 
     function startAutoCall() {
-      if (autoCallTimer || !livePool.length) return;
+      if (roundFinished || autoCallTimer || !livePool.length) return;
       callNextLiveNumber();
       if (!livePool.length) return;
       autoCallTimer = setInterval(callNextLiveNumber, 3500);
-      document.getElementById('auto-call-btn').textContent = 'Pause Auto';
     }
 
     function stopAutoCall() {
@@ -1117,38 +1261,11 @@
         clearInterval(autoCallTimer);
         autoCallTimer = null;
       }
-      const button = document.getElementById('auto-call-btn');
-      if (button) button.textContent = 'Automatic';
-    }
-
-    function toggleAutoCall() {
-      if (autoCallTimer) stopAutoCall();
-      else startAutoCall();
     }
 
     function toggleSoundMute() {
       soundMuted = !soundMuted;
       document.getElementById('mute-btn').textContent = soundMuted ? '🔇' : '🔊';
-    }
-
-    function claimBingo(cardNum) {
-      const grid = buildRoomDeck(currentStake)[cardNum - 1];
-      const isMarked = (row, col) =>
-        (row === 2 && col === 2) || liveCalled.has(grid[row][col]);
-      const hasWinningLine = Array.from({ length: 5 }, (_, index) =>
-        Array.from({ length: 5 }, (_, offset) => isMarked(index, offset)).every(Boolean)
-        || Array.from({ length: 5 }, (_, offset) => isMarked(offset, index)).every(Boolean)
-      ).some(Boolean)
-        || Array.from({ length: 5 }, (_, index) => isMarked(index, index)).every(Boolean)
-        || Array.from({ length: 5 }, (_, index) => isMarked(index, 4 - index)).every(Boolean);
-
-      if (!hasWinningLine) {
-        alert(`No Bingo yet on Cartela #${cardNum}.`);
-        return;
-      }
-      stopAutoCall();
-      alert(`Bingo verified on Cartela #${cardNum} after ${liveCalled.size} calls!`);
-      recordDemoGame(`Stake ${currentStake}`, `Won (#${cardNum})`);
     }
 
     function leaveLiveGame() {
