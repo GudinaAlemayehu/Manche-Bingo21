@@ -689,6 +689,125 @@
       padding-bottom: 84px;
     }
 
+    #tab-profile {
+      max-width: 440px;
+      padding: 0 0 88px;
+    }
+    .profile-header-band {
+      background: linear-gradient(180deg, #581c87 0%, #3b1764 55%, rgba(24, 24, 52, 0) 100%);
+      padding: 22px 16px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .profile-avatar-ring {
+      width: 78px;
+      height: 78px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 12px;
+    }
+    .profile-name-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .profile-body { padding: 0 14px; }
+    .profile-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .profile-stat-card {
+      background: rgba(25, 29, 58, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px;
+      min-width: 0;
+    }
+    .profile-stat-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+    .profile-stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+    .profile-settings-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 12px;
+    }
+    .profile-sound-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(25, 29, 58, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .profile-sound-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .ios-slider {
+      position: absolute;
+      inset: 0;
+      background: #475569;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .ios-slider::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .ios-switch input:checked + .ios-slider { background: #10b981; }
+    .ios-switch input:checked + .ios-slider::before { transform: translateX(22px); }
+
     .register-gate {
       position: fixed;
       inset: 0;
@@ -864,14 +983,44 @@
   </div>
 
   <div id="tab-profile" class="tab-panel hidden">
-    <div class="stake-card">
-      <div class="stake-heading">Profile</div>
-      <p id="profile-name" style="margin:0 0 6px;">Player: Guest</p>
-      <p id="profile-id" style="margin:0 0 14px;color:#94a3b8;">Telegram ID: --</p>
-      <p id="profile-phone" style="margin:0 0 14px;color:#94a3b8;">Phone: --</p>
-      <div style="display:flex;gap:10px;">
-        <button type="button" class="stake-btn btn-blue" onclick="refreshTelegramProfile()">Sync Telegram</button>
-        <button type="button" class="stake-btn" style="background:#475569;" onclick="copyAppLink()">Copy Link</button>
+    <div class="profile-header-band">
+      <div class="profile-avatar-ring" id="profile-avatar">B</div>
+      <div class="profile-name-title" id="profile-display-name">Player</div>
+      <div id="profile-id" style="margin-top:8px;color:#cbd5e1;font-size:13px;">Telegram ID: --</div>
+      <div id="profile-phone" style="margin-top:4px;color:#cbd5e1;font-size:13px;">Phone: --</div>
+    </div>
+
+    <div class="profile-body">
+      <div class="profile-stats-grid">
+        <div class="profile-stat-card">
+          <div class="profile-stat-head"><span style="color:#60a5fa;">👛</span><span>Main Wallet</span></div>
+          <div class="profile-stat-value" id="prof-main">0</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-head"><span style="color:#34d399;">👛</span><span>Play Wallet</span></div>
+          <div class="profile-stat-value" id="prof-play">0</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-head"><span style="color:#c084fc;">🏆</span><span>Games Won</span></div>
+          <div class="profile-stat-value" id="prof-won">0</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-head"><span style="color:#fb923c;">👥</span><span>Total Invite</span></div>
+          <div class="profile-stat-value" id="prof-invite">0</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-head"><span style="color:#818cf8;">📈</span><span>Total Earning</span></div>
+          <div class="profile-stat-value" id="prof-earning">0</div>
+        </div>
+      </div>
+
+      <h3 class="profile-settings-title">Settings</h3>
+      <div class="profile-sound-card">
+        <div class="profile-sound-left"><span>🔊</span><span>Sound</span></div>
+        <label class="ios-switch" aria-label="Toggle Sound">
+          <input type="checkbox" id="sound-toggle" onchange="setProfileSound(this.checked)" />
+          <span class="ios-slider"></span>
+        </label>
       </div>
     </div>
   </div>
@@ -950,15 +1099,61 @@
 
     function applyProfileToUI(profile) {
       if (!profile) return;
-      const displayName = profile.username
-        ? `@${profile.username}`
-        : profile.name || 'Player';
-      const nameEl = document.getElementById('profile-name');
+      const displayName = profile.name || (profile.username ? `@${profile.username}` : 'Player');
+      const nameEl = document.getElementById('profile-display-name');
+      const avatarEl = document.getElementById('profile-avatar');
       const idEl = document.getElementById('profile-id');
       const phoneEl = document.getElementById('profile-phone');
-      if (nameEl) nameEl.textContent = `Player: ${displayName}`;
+      if (nameEl) nameEl.textContent = displayName;
+      if (avatarEl) avatarEl.textContent = (profile.name?.[0] || 'M').toUpperCase();
       if (idEl) idEl.textContent = `Telegram ID: ${profile.id || '--'}`;
       if (phoneEl) phoneEl.textContent = `Phone: ${profile.phone}`;
+    }
+
+    function getProfileIdentity() {
+      const user = tg?.initDataUnsafe?.user;
+      const profile = getRegisteredProfile();
+      return (
+        profile?.name ||
+        (user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : '') ||
+        profile?.username ||
+        user?.username ||
+        'Player'
+      ).trim();
+    }
+
+    function setProfileSound(enabled) {
+      localStorage.setItem('manche_sound', enabled ? '1' : '0');
+      soundMuted = !enabled;
+      const muteBtn = document.getElementById('mute-btn');
+      if (muteBtn) muteBtn.textContent = enabled ? '🔊' : '🔇';
+    }
+
+    function renderProfileScreen() {
+      const name = getProfileIdentity();
+      const profile = getRegisteredProfile();
+      const avatarEl = document.getElementById('profile-avatar');
+      const nameEl = document.getElementById('profile-display-name');
+      if (avatarEl) avatarEl.textContent = (name[0] || 'P').toUpperCase();
+      if (nameEl) nameEl.textContent = name;
+      if (profile) applyProfileToUI(profile);
+
+      const values = {
+        'prof-main': localStorage.getItem('manche_demo_balance') || '0',
+        'prof-play': localStorage.getItem('manche_play_wallet') || '0',
+        'prof-won': localStorage.getItem('manche_games_won') || '0',
+        'prof-invite': localStorage.getItem('manche_total_invite') || '0',
+        'prof-earning': localStorage.getItem('manche_total_earning') || '0'
+      };
+      Object.entries(values).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+      });
+
+      const soundEnabled = localStorage.getItem('manche_sound') !== '0';
+      const toggle = document.getElementById('sound-toggle');
+      if (toggle) toggle.checked = soundEnabled;
+      soundMuted = !soundEnabled;
     }
 
     function enforceRegistrationGate() {
@@ -1055,6 +1250,7 @@
       document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
       const target = document.getElementById(`tab-${tabName}`);
       if (target) target.classList.remove('hidden');
+      if (tabName === 'profile') renderProfileScreen();
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -1119,15 +1315,12 @@
 
     function refreshTelegramProfile() {
       const user = tg?.initDataUnsafe?.user;
-      const nameEl = document.getElementById('profile-name');
-      const idEl = document.getElementById('profile-id');
-      if (user && nameEl && idEl) {
-        const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Player';
-        nameEl.textContent = `Player: ${fullName}`;
-        idEl.textContent = `Telegram ID: ${user.id}`;
-      }
       const profile = getRegisteredProfile();
       if (isProfileRegistered(profile)) applyProfileToUI(profile);
+      else if (user) {
+        const idEl = document.getElementById('profile-id');
+        if (idEl) idEl.textContent = `Telegram ID: ${user.id}`;
+      }
     }
 
     function sendWalletActionToBot() {
@@ -1796,7 +1989,11 @@
 
     function toggleSoundMute() {
       soundMuted = !soundMuted;
-      document.getElementById('mute-btn').textContent = soundMuted ? '🔇' : '🔊';
+      localStorage.setItem('manche_sound', soundMuted ? '0' : '1');
+      const muteBtn = document.getElementById('mute-btn');
+      if (muteBtn) muteBtn.textContent = soundMuted ? '🔇' : '🔊';
+      const toggle = document.getElementById('sound-toggle');
+      if (toggle) toggle.checked = !soundMuted;
     }
 
     function leaveLiveGame() {
