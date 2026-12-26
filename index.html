@@ -811,13 +811,13 @@
       </div>
       <div class="next-game-pill">
         <span style="color:#facc15;" aria-hidden="true">●</span>
-        <span id="next-game-countdown">Auto-starting next game in 6s</span>
+        <span id="next-game-countdown">Returning to card selection in 5s</span>
       </div>
     </div>
   </div>
 
   <script>
-    const MANCH_BUILD = '4a9f543-winner-modal';
+    const MANCH_BUILD = 'winner-return-card-selector-v2';
     document.documentElement.dataset.build = MANCH_BUILD;
     try {
       if (window.Telegram?.WebApp?.initData && sessionStorage.getItem('manche_loaded_build') !== MANCH_BUILD) {
@@ -993,6 +993,11 @@
     }
 
     function openCardSelector(stakeAmount) {
+      clearTimeout(nextRoundTimeout);
+      clearInterval(nextRoundInterval);
+      nextRoundTimeout = null;
+      nextRoundInterval = null;
+      document.getElementById('winner-modal')?.classList.add('hidden');
       currentStake = stakeAmount;
       activeRoom = stakeAmount;
       selectedCards.clear();
@@ -1394,65 +1399,76 @@
       finishRoundWithWinner(winnerCard, 'Manual BINGO');
     }
 
-    function finishRoundWithWinner(cardNum, modeLabel) {
+    function finishRoundWithWinner(cardNum, modeLabel, extraWinners = []) {
       if (roundFinished) return;
       roundFinished = true;
       stopAutoCall();
 
-      const winningCells = getWinningCellsSet(cardNum, modeLabel.includes('Manual')) || new Set();
-      const prize = Number(document.getElementById('hud-derash')?.textContent) || 0;
+      const winLineSet = getWinningCellsSet(cardNum, modeLabel.includes('Manual')) || new Set();
+      const derash = Number(document.getElementById('hud-derash')?.textContent || '0') || 0;
+      const tgUser = tg?.initDataUnsafe?.user;
+      const playerName = tgUser
+        ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || 'Player'
+        : 'You';
+      const winners = [{ name: playerName, card: cardNum }, ...extraWinners];
+      const sharePrize = Math.max(0, Math.floor(derash / winners.length));
       const balance = Number(localStorage.getItem(KEYS.balance) || '0');
-      localStorage.setItem(KEYS.balance, String(balance + prize));
+      localStorage.setItem(KEYS.balance, String(balance + sharePrize));
       renderWallet();
       syncHud();
-      recordDemoGame(`Stake ${currentStake}`, `${modeLabel} on #${cardNum} (+${prize})`);
+      recordDemoGame(`Stake ${currentStake}`, `${modeLabel} #${cardNum} (+${sharePrize})`);
 
       const primaryButton = document.getElementById('live-primary-btn');
       primaryButton.textContent = 'Round Finished';
       primaryButton.disabled = true;
       document.getElementById('auto-mode-toggle').disabled = true;
-      showWinnerModal(cardNum, winningCells);
+      showWinnerModal(cardNum, winLineSet, winners);
       launchRocketEffects();
     }
 
-    function showWinnerModal(cardNum, winningCells) {
-      const user = tg?.initDataUnsafe?.user;
-      const playerName = user
-        ? [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Player'
-        : 'You';
-
-      document.getElementById('winner-sub').textContent = '🎉 1 player won!';
+    function showWinnerModal(cardNum, winningCells, winners) {
+      document.getElementById('winner-sub').textContent =
+        `🎉 ${winners.length} ${winners.length === 1 ? 'player' : 'players'} won!`;
       document.getElementById('winning-cartela-title').textContent = `🏆 Winning Cartela : ${cardNum}`;
 
-      const chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.textContent = 'A';
-      const name = document.createElement('span');
-      name.textContent = `${playerName} #${cardNum}`;
-      const pill = document.createElement('div');
-      pill.className = 'winner-pill';
-      pill.append(chip, name);
-      document.getElementById('winner-pills').replaceChildren(pill);
+      const pills = document.getElementById('winner-pills');
+      const fragment = document.createDocumentFragment();
+      winners.forEach((winner, index) => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = String.fromCharCode(65 + (index % 26));
+        const name = document.createElement('span');
+        name.textContent = `${winner.name} #${winner.card}`;
+        const pill = document.createElement('div');
+        pill.className = 'winner-pill';
+        pill.append(chip, name);
+        fragment.appendChild(pill);
+      });
+      pills.replaceChildren(fragment);
 
       renderWinnerBoard(cardNum, winningCells);
       document.getElementById('winner-modal').classList.remove('hidden');
 
       clearTimeout(nextRoundTimeout);
       clearInterval(nextRoundInterval);
-      let secondsLeft = 6;
+      let secondsLeft = 5;
       const countdown = document.getElementById('next-game-countdown');
-      countdown.textContent = `Auto-starting next game in ${secondsLeft}s`;
+      if (countdown) countdown.textContent = `Returning to card selection in ${secondsLeft}s`;
       nextRoundInterval = setInterval(() => {
         secondsLeft -= 1;
-        if (secondsLeft > 0) countdown.textContent = `Auto-starting next game in ${secondsLeft}s`;
+        if (countdown && secondsLeft > 0) {
+          countdown.textContent = `Returning to card selection in ${secondsLeft}s`;
+        }
       }, 1000);
       nextRoundTimeout = setTimeout(() => {
         clearInterval(nextRoundInterval);
         nextRoundInterval = null;
         nextRoundTimeout = null;
         document.getElementById('winner-modal').classList.add('hidden');
-        resetLiveRound();
-      }, 6000);
+        document.getElementById('live-game')?.classList.add('hidden');
+        document.getElementById('game')?.classList.add('hidden');
+        openCardSelector(currentStake);
+      }, 5000);
     }
 
     function renderWinnerBoard(cardNum, winningCells) {
