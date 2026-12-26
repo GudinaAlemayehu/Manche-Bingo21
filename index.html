@@ -300,6 +300,153 @@
       font-weight: 900;
       cursor: pointer;
     }
+    .winner-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 22, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+      overflow: hidden;
+    }
+    .winner-modal.hidden { display: none !important; }
+    .winner-card {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: linear-gradient(180deg, #373c52, #24293d);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 22px 16px 18px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      animation: modalPop 0.35s cubic-bezier(0.22, 1.35, 0.36, 1);
+      z-index: 2;
+    }
+    @keyframes modalPop {
+      0% { transform: scale(0.55) translateY(45px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .crown-badge {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 10px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, #fde047, #d97706);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.55);
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      color: #1f2937;
+    }
+    .winner-heading {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 900;
+      color: #facc15;
+      letter-spacing: 1px;
+    }
+    .winner-sub {
+      margin: 6px 0 14px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .winner-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .winner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(55, 62, 86, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .winner-pill .chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #4f67d6;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .winning-board-box {
+      background: rgba(24, 28, 44, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 12px 10px;
+    }
+    .winning-board-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #facc15;
+      margin-bottom: 10px;
+    }
+    .win-cell.hit {
+      background: #16a34a;
+      color: #fff;
+      border-color: #86efac;
+    }
+    .win-cell.free-hit { background: #ea580c; color: #fef08a; }
+    .next-game-pill {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(55, 62, 86, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .rocket-burst {
+      position: fixed;
+      left: 50%;
+      bottom: -40px;
+      font-size: 46px;
+      z-index: 130;
+      pointer-events: none;
+      animation: rocketLaunch 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes rocketLaunch {
+      0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; }
+      65% { transform: translate(-50%, -72vh) scale(1.25); opacity: 1; }
+      100% { transform: translate(-50%, -105vh) scale(0.9); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      z-index: 125;
+      pointer-events: none;
+      animation: confettiFall var(--dur, 1.8s) linear forwards;
+    }
+    @keyframes confettiFall {
+      to { transform: translateY(108vh) rotate(680deg); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .winner-card, .rocket-burst, .confetti-piece { animation: none; }
+    }
 
     .selector-topbar {
       display: flex;
@@ -645,6 +792,27 @@
     </button>
   </nav>
 
+  <div id="winner-modal" class="winner-modal hidden" role="dialog" aria-modal="true" aria-labelledby="winner-heading">
+    <div class="winner-card">
+      <div class="crown-badge" aria-hidden="true">♛</div>
+      <h2 class="winner-heading" id="winner-heading">BINGO!</h2>
+      <div class="winner-sub" id="winner-sub">🎉 1 player won!</div>
+      <div class="winner-pills" id="winner-pills"></div>
+      <div class="winning-board-box">
+        <div class="winning-board-title" id="winning-cartela-title">🏆 Winning Cartela : --</div>
+        <div class="bingo-banner" aria-hidden="true">
+          <div class="b-col">B</div><div class="i-col">I</div><div class="n-col">N</div>
+          <div class="g-col">G</div><div class="o-col">O</div>
+        </div>
+        <div class="preview-grid" id="winner-board-grid"></div>
+      </div>
+      <div class="next-game-pill">
+        <span style="color:#facc15;" aria-hidden="true">●</span>
+        <span id="next-game-countdown">Auto-starting next game in 6s</span>
+      </div>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     tg?.ready();
@@ -771,6 +939,8 @@
     let isAutomatic = true;
     let liveCardGrids = {};
     let roundFinished = false;
+    let nextRoundTimeout = null;
+    let nextRoundInterval = null;
 
     function enterRoom(tier) {
       openCardSelector(tier);
@@ -999,6 +1169,11 @@
     }
 
     function resetLiveRound() {
+      clearTimeout(nextRoundTimeout);
+      clearInterval(nextRoundInterval);
+      nextRoundTimeout = null;
+      nextRoundInterval = null;
+      document.getElementById('winner-modal').classList.add('hidden');
       stopAutoCall();
       liveCalled = new Set();
       liveRecent = [];
@@ -1156,6 +1331,10 @@
     }
 
     function hasWinningPattern(cardNum, requireCalledForManual = false) {
+      return getWinningCellsSet(cardNum, requireCalledForManual) !== null;
+    }
+
+    function getWinningCellsSet(cardNum, requireCalledForManual = false) {
       const grid = getCardGridForLive(cardNum);
       const cardElement = document.querySelector(`#multi-cards-box .mini-card[data-card="${cardNum}"]`);
       const active = Array.from({ length: 5 }, (_, row) =>
@@ -1168,12 +1347,21 @@
         })
       );
 
+      const lines = [];
       for (let index = 0; index < 5; index++) {
-        if (active[index].every(Boolean)) return true;
-        if (active.every((row) => row[index])) return true;
+        lines.push(Array.from({ length: 5 }, (_, col) => `${index},${col}`));
+        lines.push(Array.from({ length: 5 }, (_, row) => `${row},${index}`));
       }
-      if ([0, 1, 2, 3, 4].every((index) => active[index][index])) return true;
-      return [0, 1, 2, 3, 4].every((index) => active[index][4 - index]);
+      lines.push([0, 1, 2, 3, 4].map((index) => `${index},${index}`));
+      lines.push([0, 1, 2, 3, 4].map((index) => `${index},${4 - index}`));
+
+      for (const line of lines) {
+        if (line.every((key) => {
+          const [row, col] = key.split(',').map(Number);
+          return active[row][col];
+        })) return new Set(line);
+      }
+      return null;
     }
 
     function checkAutomaticWin() {
@@ -1197,6 +1385,7 @@
       roundFinished = true;
       stopAutoCall();
 
+      const winningCells = getWinningCellsSet(cardNum, modeLabel.includes('Manual')) || new Set();
       const prize = Number(document.getElementById('hud-derash')?.textContent) || 0;
       const balance = Number(localStorage.getItem(KEYS.balance) || '0');
       localStorage.setItem(KEYS.balance, String(balance + prize));
@@ -1208,7 +1397,88 @@
       primaryButton.textContent = 'Round Finished';
       primaryButton.disabled = true;
       document.getElementById('auto-mode-toggle').disabled = true;
-      alert(`BINGO! Cartela No : ${cardNum} won via ${modeLabel} (Prize: ${prize}).`);
+      showWinnerModal(cardNum, winningCells);
+      launchRocketEffects();
+    }
+
+    function showWinnerModal(cardNum, winningCells) {
+      const user = tg?.initDataUnsafe?.user;
+      const playerName = user
+        ? [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Player'
+        : 'You';
+
+      document.getElementById('winner-sub').textContent = '🎉 1 player won!';
+      document.getElementById('winning-cartela-title').textContent = `🏆 Winning Cartela : ${cardNum}`;
+
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = 'A';
+      const name = document.createElement('span');
+      name.textContent = `${playerName} #${cardNum}`;
+      const pill = document.createElement('div');
+      pill.className = 'winner-pill';
+      pill.append(chip, name);
+      document.getElementById('winner-pills').replaceChildren(pill);
+
+      renderWinnerBoard(cardNum, winningCells);
+      document.getElementById('winner-modal').classList.remove('hidden');
+
+      clearTimeout(nextRoundTimeout);
+      clearInterval(nextRoundInterval);
+      let secondsLeft = 6;
+      const countdown = document.getElementById('next-game-countdown');
+      countdown.textContent = `Auto-starting next game in ${secondsLeft}s`;
+      nextRoundInterval = setInterval(() => {
+        secondsLeft -= 1;
+        if (secondsLeft > 0) countdown.textContent = `Auto-starting next game in ${secondsLeft}s`;
+      }, 1000);
+      nextRoundTimeout = setTimeout(() => {
+        clearInterval(nextRoundInterval);
+        nextRoundInterval = null;
+        nextRoundTimeout = null;
+        document.getElementById('winner-modal').classList.add('hidden');
+        resetLiveRound();
+      }, 6000);
+    }
+
+    function renderWinnerBoard(cardNum, winningCells) {
+      const grid = getCardGridForLive(cardNum);
+      const board = document.getElementById('winner-board-grid');
+      const fragment = document.createDocumentFragment();
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 5; col++) {
+          const cell = document.createElement('div');
+          const isWinningCell = winningCells.has(`${row},${col}`);
+          cell.className = `preview-cell${isWinningCell ? (row === 2 && col === 2 ? ' free-hit' : ' win-cell hit') : ''}`;
+          if (row === 2 && col === 2) {
+            if (!isWinningCell) cell.classList.add('free');
+            cell.textContent = '✦';
+          } else {
+            cell.textContent = String(grid[row][col]);
+          }
+          fragment.appendChild(cell);
+        }
+      }
+      board.replaceChildren(fragment);
+    }
+
+    function launchRocketEffects() {
+      const rocket = document.createElement('div');
+      rocket.className = 'rocket-burst';
+      rocket.textContent = '🚀';
+      document.body.appendChild(rocket);
+      setTimeout(() => rocket.remove(), 1300);
+
+      const colors = ['#facc15', '#22c55e', '#38bdf8', '#f97316', '#e879f9'];
+      for (let index = 0; index < 28; index++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.background = colors[index % colors.length];
+        piece.style.setProperty('--dur', `${1.3 + Math.random() * 1.1}s`);
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 2500);
+      }
     }
 
     function callNextLiveNumber() {
@@ -1270,6 +1540,11 @@
 
     function leaveLiveGame() {
       stopAutoCall();
+      clearTimeout(nextRoundTimeout);
+      clearInterval(nextRoundInterval);
+      nextRoundTimeout = null;
+      nextRoundInterval = null;
+      document.getElementById('winner-modal').classList.add('hidden');
       document.getElementById('live-game').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
     }
